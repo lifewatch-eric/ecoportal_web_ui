@@ -30,7 +30,12 @@ module SearchAggregator
     grouped_results = add_subordinate_ontologies(query, ontologies)
 
     all_ontologies = LinkedData::Client::Models::Ontology.all(include: 'acronym,name', include_views: true, display_links: false, display_context: false)
-
+    metadata_errors = all_ontologies.filter_map(&:errors)
+    if metadata_errors.any?
+      warning = federation_error(errors: metadata_errors)
+      @federation_errors = [@federation_errors, warning].compact.uniq.join(' ')
+    end
+    all_ontologies.reject!(&:errors)
 
     search_results = grouped_results.map do |group|
       format_search_result(group, all_ontologies)

@@ -1,5 +1,6 @@
 # ontologies_api_client init (default config works for the UI)
 require 'ontologies_api_client'
+require_relative '../../lib/federation_catalog_errors'
 require_relative '../../lib/federation_metadata_cache' if $CLIENT_REQUEST_CACHING
 
 # The pinned client omits this model; keep DOI request links distinct from ADMS identifiers.
