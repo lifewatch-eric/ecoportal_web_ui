@@ -1,0 +1,26 @@
+- review = @federation_review
+%section.container.py-4
+  %h1= t('federation_metadata.review_title')
+  %p= t('federation_metadata.review_explanation')
+  %table.table
+    %caption= t('federation_metadata.review_title')
+    %thead
+      %tr
+        %th{scope: 'col'}= t('federation_metadata.review_field')
+        %th{scope: 'col'}= t('federation_metadata.review_local')
+        %th{scope: 'col'}= review.dig('source', 'portal')
+    %tbody
+      - %w[acronym submission_id version released].each do |field|
+        %tr
+          %th{scope: 'row'}= t("federation_metadata.review_#{field}")
+          %td= federation_review_value(review.dig('local', field))
+          %td= federation_review_value(review.dig('source', field))
+  - if (link = federation_review_source_link(review))
+    %p
+      = t('federation_metadata.review_source')
+      = link
+  %p.alert.alert-warning= t('federation_metadata.review_warning')
+  = form_tag ontology_submission_metadata_sync_path(@ontology.acronym, params[:id]), method: :post, data: {turbo: false} do
+    = hidden_field_tag :review_token, review['review_token']
+    = button_tag t('federation_metadata.confirm_sync'), type: :submit, class: 'btn btn-primary', data: {disable_with: t('federation_metadata.syncing')}
+    = link_to t('federation_metadata.cancel_review'), edit_ontology_submission_path(@ontology.acronym, params[:id]), class: 'btn btn-secondary ml-2'

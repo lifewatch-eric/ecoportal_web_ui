@@ -17,7 +17,8 @@ module FederationMetadataHelper
       value = JSON.parse(response)
       raise ArgumentError unless value.is_a?(Hash) && value['managed_fields'].is_a?(Array)
       value
-    rescue StandardError
+    rescue Exception => error # rubocop:disable Lint/RescueException -- Native client raises base Exception for HTTP 5xx.
+      raise unless error.instance_of?(Exception) || error.is_a?(StandardError)
       {'state' => 'warning', 'unknown' => true, 'managed_fields' => [], 'error_code' => 'sync_unavailable'}
     end
   end
@@ -37,5 +38,21 @@ module FederationMetadataHelper
     link_to(source['portal'], uri.to_s, rel: 'noopener')
   rescue URI::InvalidURIError
     nil
+  end
+
+  def federation_review_source_link(review)
+    source = review['source'] || {}
+    federation_source_link('source' => source.merge('ui_url' => source['submission_url']))
+  end
+
+  def federation_review_value(value)
+    texts = value.is_a?(Hash) ? value.values.flatten : Array(value)
+    texts.reject { |text| text.to_s.empty? }.join(', ').presence || '—'
+  end
+
+  def federation_metadata_error_key(code)
+    {'submission_correspondence_required' => 'correspondence_required', 'source_submission_missing' => 'missing_submission',
+      'missing_source_credential' => 'configuration_unavailable', 'source_not_canonical' => 'source_not_canonical',
+      'sync_in_progress' => 'in_progress', 'review_expired' => 'review_expired', 'source_unavailable' => 'source_unavailable'}.fetch(code, 'failed')
   end
 end

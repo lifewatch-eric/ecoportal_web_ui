@@ -6,13 +6,15 @@ require 'ostruct'
 
 class FederationMetadataSyncControllerTest < Minitest::Test
   class Controller < SubmissionsController
-    attr_accessor :test_params, :test_session
-    attr_reader :redirected_to, :head_status
+    attr_accessor :test_params, :test_session, :test_status
+    attr_reader :redirected_to, :head_status, :rendered
     def params; test_params; end
     def session; test_session; end
     def flash; @test_flash ||= {}; end
     def head(value); @head_status = value; end
     def redirect_to(value); @redirected_to = value; end
+    def render(*args, **options); @rendered = [args, options]; end
+    def federation_metadata_status(**); test_status; end
     def edit_ontology_submission_path(acronym, id, **options)
       "/ontologies/#{acronym}/submissions/#{id}/edit?invalidate_cache=#{options[:invalidate_cache]}"
     end
@@ -24,8 +26,10 @@ class FederationMetadataSyncControllerTest < Minitest::Test
     @ontology = OpenStruct.new(acronym: 'FED')
     @ontology.define_singleton_method(:admin?) { |user| user == owner }
     @controller = Controller.new
+    @controller.set_request!(ActionDispatch::TestRequest.create)
     @controller.test_params = {ontology_id: 'FED', id: 3, remote_url: 'https://untrusted.example.org'}
     @controller.test_session = {user: @owner}
+    @controller.test_status = {'correspondence_confirmed' => true}
   end
 
   def run_action
@@ -53,5 +57,54 @@ class FederationMetadataSyncControllerTest < Minitest::Test
     LinkedData::Client::HTTP.stub(:post, ->(*) { raise StandardError, 'private remote diagnostics' }) { run_action }
     assert @controller.flash[:alert]
     refute_match(/private remote/, @controller.flash[:alert])
+  end
+
+  def test_first_sync_renders_review_without_posting_approval
+    @controller.test_status = {'correspondence_confirmed' => false, 'source' => {'portal' => 'Canonical'}}
+    LinkedData::Client::HTTP.stub(:post, ->(url, body, **_) {
+      assert_match(%r{/metadata_sync/preview\z}, url)
+      assert_equal({}, body)
+      '{"state":"review","error_code":null,"review_token":"review-fixture","local":{"submission_id":3},"source":{"submission_id":3}}'
+    }) { run_action }
+    assert @controller.rendered
+    assert_nil @controller.redirected_to
+    assert_nil @controller.flash[:notice]
+  end
+
+  def test_confirmation_forwards_only_review_token
+    @controller.test_params[:review_token] = 'review-fixture'
+    LinkedData::Client::HTTP.stub(:post, ->(url, body, **_) {
+      refute_match(%r{/preview\z}, url)
+      assert_equal({review_token: 'review-fixture'}, body)
+      '{"state":"synced","error_code":null}'
+    }) { run_action }
+    assert @controller.flash[:notice]
+  end
+
+  def test_expired_confirmation_and_source_outage_have_distinct_safe_messages
+    @controller.test_params[:review_token] = 'expired-fixture'
+    LinkedData::Client::HTTP.stub(:post, '{"state":"warning","error_code":"review_expired"}') { run_action }
+    assert_equal I18n.t('federation_metadata.review_expired'), @controller.flash[:alert]
+    @controller.test_params.delete(:review_token)
+    @controller.test_status = {'correspondence_confirmed' => false, 'source' => {'portal' => 'Canonical'}}
+    LinkedData::Client::HTTP.stub(:post, ->(*) { raise StandardError, '{"error_code":"source_unavailable","details":"private diagnostic"}' }) { run_action }
+    assert_equal I18n.t('federation_metadata.source_unavailable'), @controller.flash[:alert]
+    refute_match(/private diagnostic/, @controller.flash[:alert])
+  end
+
+  def test_review_page_has_safe_source_link_and_only_nonce_in_confirmation_form
+    @controller.instance_variable_set(:@ontology, @ontology)
+    @controller.instance_variable_set(:@federation_review, {
+      'review_token' => 'review-fixture', 'local' => {'acronym' => 'FED', 'submission_id' => 3},
+      'source' => {'portal' => 'Canonical', 'submission_id' => 3, 'acronym' => 'A',
+        'version' => '<script>unsafe</script>', 'submission_url' => 'https://canonical.example.org/ontologies/A/submissions/3'}
+    })
+    html = @controller.view_context.render(template: 'submissions/metadata_sync_review')
+    assert_includes html, 'Confirm and synchronize'
+    assert_includes html, 'name="review_token"'
+    assert_includes html, 'value="review-fixture"'
+    assert_includes html, 'https://canonical.example.org/ontologies/A/submissions/3'
+    refute_includes html, '<script>unsafe</script>'
+    refute_match(/name="(?:remote_url|metadataSyncApprovedSource|source)"/, html)
   end
 end

@@ -88,12 +88,28 @@ class SubmissionsController < ApplicationController
     @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontology_id]).first
     return head :forbidden unless @ontology&.admin?(session[:user])
     begin
-      raw = LinkedData::Client::HTTP.post(federation_metadata_url(@ontology.acronym, params[:id]), {}, raw: true)
+      url = federation_metadata_url(@ontology.acronym, params[:id])
+      body = {}
+      if params[:review_token].present?
+        body[:review_token] = params[:review_token]
+      else
+        status = federation_metadata_status
+        url += '/preview' if status['correspondence_confirmed'] == false && status['source'].present?
+      end
+      raw = LinkedData::Client::HTTP.post(url, body, raw: true)
       result = JSON.parse(raw)
+      if result['state'] == 'review' && result['error_code'].nil?
+        raise ArgumentError unless result['review_token'].present? && result['local'].is_a?(Hash) && result['source'].is_a?(Hash)
+        @federation_review = result
+        return render 'submissions/metadata_sync_review', layout: 'ontology'
+      end
       key = result['state'] == 'synced' && result['error_code'].nil? ? :notice : :alert
-      flash[key] = t(key == :notice ? 'federation_metadata.success' : 'federation_metadata.failed')
-    rescue StandardError
-      flash[:alert] = t('federation_metadata.failed')
+      message = key == :notice ? 'success' : federation_metadata_error_key(result['error_code'])
+      flash[key] = t("federation_metadata.#{message}", id: params[:id])
+    rescue StandardError => error
+      failure = JSON.parse(error.message) rescue nil
+      code = failure['error_code'] if failure.is_a?(Hash)
+      flash[:alert] = t("federation_metadata.#{federation_metadata_error_key(code)}", id: params[:id])
     end
     redirect_to edit_ontology_submission_path(@ontology.acronym, params[:id], invalidate_cache: true)
   end

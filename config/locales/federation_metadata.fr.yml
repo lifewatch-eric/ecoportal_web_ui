@@ -14,3 +14,17 @@ fr:
     missing_submission: 'Le portail canonique ne possède pas de soumission %{id}. Les métadonnées ne sont pas synchronisées.'
     configuration_unavailable: La configuration de la source est indisponible. Contactez un administrateur.
     source_not_canonical: La source configurée est elle-même fédérée. Le portail canonique doit être vérifié.
+    review_title: Confirmer la correspondance des soumissions
+    review_explanation: Vérifiez les soumissions locale et canonique avant la première synchronisation. La confirmation est enregistrée indépendamment de la réussite de la synchronisation et sera utilisée pour les synchronisations manuelles et planifiées.
+    review_field: Champ
+    review_local: EcoPortal
+    review_acronym: Acronyme de l’ontologie
+    review_submission_id: Identifiant de soumission
+    review_version: Version
+    review_released: Date de publication
+    review_source: 'Soumission canonique :'
+    review_warning: Confirmez uniquement si les soumissions se correspondent. Les versions et les dates ne suffisent pas à établir cette correspondance. En cas de doute, annulez et demandez une vérification. La confirmation n’importe ni ne renumérote les versions.
+    confirm_sync: Confirmer et synchroniser
+    cancel_review: Annuler
+    review_expired: La vérification a expiré ou la soumission a changé. Relancez la synchronisation pour vérifier la source actuelle.
+    source_unavailable: Le portail canonique est indisponible. Vos métadonnées enregistrées ont été conservées ; réessayez plus tard.

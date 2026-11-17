@@ -82,4 +82,17 @@ class FederationMetadataHelperTest < Minitest::Test
     end
     assert_match(/https:\/\/canonical.example.org/, @view.federation_source_link('source' => {'ui_url' => 'https://canonical.example.org', 'portal' => 'Canonical'}))
   end
+
+  def test_native_client_base_exception_keeps_fields_locked
+    # rubocop:disable Lint/RaiseException -- Reproduce native client HTTP 5xx behavior.
+    LinkedData::Client::HTTP.stub(:get, ->(*) { raise Exception, 'private API failure' }) do
+      assert @view.canonical_metadata_field?('description')
+      refute_match(/private API failure/, JSON.generate(@view.federation_metadata_status))
+    end
+    # rubocop:enable Lint/RaiseException
+    @view.instance_variable_set(:@federation_metadata_status, nil)
+    LinkedData::Client::HTTP.stub(:get, ->(*) { raise SystemExit }) do
+      assert_raises(SystemExit) { @view.federation_metadata_status }
+    end
+  end
 end
