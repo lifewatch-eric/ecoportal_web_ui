@@ -1,0 +1,85 @@
+require 'logger'
+require 'minitest/autorun'
+require 'minitest/mock'
+require 'action_view'
+require 'active_support/core_ext/object/blank'
+require 'ontologies_api_client'
+require 'ostruct'
+require_relative '../../app/helpers/federation_metadata_helper'
+require_relative '../../app/helpers/submissions_helper'
+
+class FederationMetadataHelperTest < Minitest::Test
+  class View < ActionView::Base
+    include FederationMetadataHelper
+    include SubmissionsHelper
+    def params; {id: 3}; end
+    def render(*, &block); capture(&block); end
+    def t(*); 'Managed at the canonical portal'; end
+    def inline_save?; true; end
+    def save_button(**); tag.button('Save'); end
+    def cancel_button(*); ''.html_safe; end
+    def cancel_link(**); '/cancel'; end
+  end
+
+  def setup
+    @view = View.with_empty_template_cache.new(ActionView::LookupContext.new([]), {}, nil)
+    @view.instance_variable_set(:@ontology, OpenStruct.new(acronym: 'FED'))
+    @view.instance_variable_set(:@submission, OpenStruct.new(id: 'http://local.example.org/submissions/3', submissionId: 3))
+    @previous_rest_url = LinkedData::Client.settings.rest_url
+    LinkedData::Client.settings.rest_url = 'https://local-api.example.org'
+    @previous_turbo_frame = Object.const_get(:TurboFrameComponent) if Object.const_defined?(:TurboFrameComponent)
+    Object.const_set(:TurboFrameComponent, Struct.new(:id, keyword_init: true)) unless @previous_turbo_frame
+  end
+
+  def teardown
+    LinkedData::Client.settings.rest_url = @previous_rest_url
+    Object.send(:remove_const, :TurboFrameComponent) unless @previous_turbo_frame
+  end
+
+  def status(fields = ['description', 'hasDomain'])
+    JSON.generate(state: 'warning', managed_fields: fields, error_code: 'submission_correspondence_required')
+  end
+
+  def input(field)
+    @view.attribute_form_group_container(field) { @view.tag.input(name: "submission[#{field}]") }
+  end
+
+  def test_canonical_input_is_disabled_and_has_no_inline_save
+    LinkedData::Client::HTTP.stub(:get, status) do
+      html = input('description')
+      assert_match(/fieldset disabled=/, html)
+      refute_match(/<button/, html)
+      assert @view.canonical_metadata_field?('subjects')
+    end
+  end
+
+  def test_local_field_keeps_its_editor
+    LinkedData::Client::HTTP.stub(:get, status) do
+      html = input('pullLocation')
+      refute_match(/fieldset/, html)
+      assert_match(/<button/, html)
+    end
+  end
+
+  def test_status_failure_keeps_editor_locked_and_hides_raw_error
+    LinkedData::Client::HTTP.stub(:get, ->(*) { raise 'private response details' }) do
+      assert @view.canonical_metadata_field?('description')
+      refute_match(/private response/, JSON.generate(@view.federation_metadata_status))
+    end
+  end
+
+  def test_local_source_and_new_submission_do_not_lock_fields
+    LinkedData::Client::HTTP.stub(:get, status([])) do
+      refute @view.canonical_metadata_field?('description')
+    end
+    @view.instance_variable_get(:@submission).id = nil
+    refute @view.canonical_metadata_field?('description')
+  end
+
+  def test_source_link_refuses_credentials_and_other_schemes
+    ['https://canonical.example.org?apikey=secret', 'https://user:secret@canonical.example.org', 'javascript:alert(1)'].each do |url|
+      assert_nil @view.federation_source_link('source' => {'ui_url' => url, 'portal' => 'Canonical'})
+    end
+    assert_match(/https:\/\/canonical.example.org/, @view.federation_source_link('source' => {'ui_url' => 'https://canonical.example.org', 'portal' => 'Canonical'}))
+  end
+end

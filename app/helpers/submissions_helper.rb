@@ -101,9 +101,9 @@ module SubmissionsHelper
     end
 
     if submissionId
-      @submission = @ontology.explore.submissions({ display: display_properties }, submissionId)
+      @submission = @ontology.explore.submissions({ display: display_properties, invalidate_cache: params[:invalidate_cache] == 'true' }, submissionId)
     else
-      @submission = @ontology.explore.latest_submission({ display: display_properties })
+      @submission = @ontology.explore.latest_submission({ display: display_properties, invalidate_cache: params[:invalidate_cache] == 'true' })
     end
   end
 
@@ -147,13 +147,20 @@ module SubmissionsHelper
   end
 
   def attribute_form_group_container(attr, &block)
+    managed = canonical_metadata_field?(attr)
     render(TurboFrameComponent.new(id: "#{object_name}#{attr}_from_group_input")) do
       tag.div(class: 'd-flex w-100 mb-3') do
         html = tag.div(class: 'flex-grow-1 mr-1') do
-          capture(&block)
+          if managed
+            tag.fieldset(disabled: true, class: 'w-100') do
+              tag.legend(t('federation_metadata.managed'), class: 'small') + capture(&block)
+            end
+          else
+            capture(&block)
+          end
         end
 
-        if inline_save?
+        if inline_save? && !managed
           html += tag.div(class: 'd-flex') do
             html = ''
             html += save_button(attribute: attr)

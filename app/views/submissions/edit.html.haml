@@ -27,8 +27,11 @@
                 - @categories_order.each_with_index  do |key, index|
                   %a.edit-ontology-tab-item.d-block{href: "##{key.parameterize}-tab", "data-toggle" => "pill", class:  section.eql?(key.parameterize) ? 'active show' : ''}
                     = key.humanize
+              = render 'submissions/federation_metadata'
 
           #myTabContent.edit-ontology-right-column.w-100
+            - unless @selected_attributes.empty?
+              = render 'submissions/federation_metadata'
             = render TurboFrameComponent.new(id:"metadata_by_ontology") do
               = metadata_help_link
               %div.tab-content
@@ -36,9 +39,9 @@
                   - @categories_order.each_with_index  do |key, index|
                     - properties = @category_attributes[key]
                     .edit-ontology-tab.tab-pane.fade{id: key.parameterize+'-tab', class: section.eql?(key.parameterize) ? 'active show' : ''}
-                      = render TurboFrameComponent.new(id: "ontology-content-#{index}", loading:"lazy", src: "edit_properties?properties=#{properties.join(',')}&container_id=ontology-content-#{index}")
+                      = render TurboFrameComponent.new(id: "ontology-content-#{index}", loading:"lazy", src: "edit_properties?properties=#{properties.join(',')}&container_id=ontology-content-#{index}&invalidate_cache=#{params[:invalidate_cache] == 'true'}")
                 - else
-                  - link  = ontology_submission_edit_properties_path(@ontology.acronym, params[:id], properties: @selected_attributes.join(','), container_id: 'ontology-content-0')
+                  - link  = ontology_submission_edit_properties_path(@ontology.acronym, params[:id], properties: @selected_attributes.join(','), container_id: 'ontology-content-0', invalidate_cache: params[:invalidate_cache])
                   = render TurboFrameComponent.new(id: "ontology-content-0", loading:"lazy", src: link)
 
         %hr#edit-ontology-actions-devider
@@ -48,6 +51,8 @@
               = form_cancel_button
           .save-button
             = form_save_button
+      = form_tag ontology_submission_metadata_sync_path(@ontology.acronym, params[:id]), method: :post, id: 'federation_metadata_sync_form', data: {turbo: false} do
+        -# The sidebar button targets this separate form.
 
 
   :javascript

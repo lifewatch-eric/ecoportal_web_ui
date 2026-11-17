@@ -174,20 +174,9 @@ module SubmissionInputsHelper
     Array(attr.values).each do |subject|
       resolved_subjects << {value: subject, label: resolve_subject_uri(subject, ontologies)[:text]}
     end
-    render(TurboFrameComponent.new(id: "submission#{attr_key}_from_group_input")) do
-      tag.div(class: 'd-flex w-100 mb-3') do
-        html = tag.div(class: 'flex-grow-1 mr-1') do
-          render Input::InputFieldComponent.new(name: '', label: attr_header_label(attr, label, show_tooltip: true), error_message: attribute_error(attr_key.to_sym)) do
-            render SubjectsSearchInputComponent.new(attr: attr, attr_key: attr_key, values: resolved_subjects, ontologies: ontologies)
-          end
-        end
-
-        if inline_save?
-          html += tag.div(class: 'd-flex') do
-            (save_button(attribute: 'subjects') + cancel_button(cancel_link(attribute: 'subjects'))).html_safe
-          end
-        end
-        html
+    attribute_form_group_container('subjects') do
+      render Input::InputFieldComponent.new(name: '', label: attr_header_label(attr, label, show_tooltip: true), error_message: attribute_error(attr_key.to_sym)) do
+        render SubjectsSearchInputComponent.new(attr: attr, attr_key: attr_key, values: resolved_subjects, ontologies: ontologies)
       end
     end
   end

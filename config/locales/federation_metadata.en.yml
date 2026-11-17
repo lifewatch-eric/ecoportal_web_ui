@@ -1,0 +1,16 @@
+en:
+  federation_metadata:
+    title: Canonical metadata
+    managed: This metadata is curated at the canonical portal.
+    source: 'Source:'
+    last_synced: 'Last successful synchronization: %{time}'
+    sync: Sync Metadata
+    syncing: Synchronizing…
+    in_progress: A metadata synchronization is in progress. If this persists, ask an administrator to review it.
+    never_synced: Never synchronized.
+    success: Metadata synchronized successfully.
+    failed: Synchronization could not be completed. Review the saved metadata before trying again.
+    correspondence_required: 'Source and local correspondence for submission %{id} requires review before synchronization can run.'
+    missing_submission: 'The canonical portal has no submission %{id}. Metadata was not synchronized.'
+    configuration_unavailable: Federation source configuration is unavailable. Ask an administrator to review it.
+    source_not_canonical: The configured source is itself federated. The canonical source requires review.

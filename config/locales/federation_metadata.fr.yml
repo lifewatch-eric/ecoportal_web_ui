@@ -1,0 +1,16 @@
+fr:
+  federation_metadata:
+    title: Métadonnées canoniques
+    managed: Ces métadonnées sont éditées sur le portail canonique.
+    source: 'Source :'
+    last_synced: 'Dernière synchronisation réussie : %{time}'
+    sync: Synchroniser les métadonnées
+    syncing: Synchronisation…
+    in_progress: Une synchronisation des métadonnées est en cours. Si cela persiste, contactez un administrateur.
+    never_synced: Jamais synchronisé.
+    success: Les métadonnées ont été synchronisées.
+    failed: La synchronisation a échoué. Vérifiez les métadonnées enregistrées avant de réessayer.
+    correspondence_required: 'La correspondance des soumissions source et locale pour la soumission %{id} doit être vérifiée avant la synchronisation.'
+    missing_submission: 'Le portail canonique ne possède pas de soumission %{id}. Les métadonnées ne sont pas synchronisées.'
+    configuration_unavailable: La configuration de la source est indisponible. Contactez un administrateur.
+    source_not_canonical: La source configurée est elle-même fédérée. Le portail canonique doit être vérifié.

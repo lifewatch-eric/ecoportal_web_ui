@@ -1,0 +1,19 @@
+- status = federation_metadata_status(submission: local_assigns.fetch(:submission, @submission))
+- if status['unknown'] || status['managed_fields'].any?
+  %section.alert.alert-info{aria: {label: t('federation_metadata.title')}}
+    %h2.h5= t('federation_metadata.title')
+    %p= t('federation_metadata.managed')
+    - if (link = federation_source_link(status))
+      %p
+        = t('federation_metadata.source')
+        = link
+    - if status['last_synced_at'].present?
+      %p= t('federation_metadata.last_synced', time: status['last_synced_at'])
+    - else
+      %p= t('federation_metadata.never_synced')
+    - if status['error_code'].present?
+      %p{role: 'status'}
+        - key = {'submission_correspondence_required' => 'correspondence_required', 'source_submission_missing' => 'missing_submission', 'missing_source_credential' => 'configuration_unavailable', 'source_not_canonical' => 'source_not_canonical', 'sync_in_progress' => 'in_progress'}.fetch(status['error_code'], 'failed')
+        = t("federation_metadata.#{key}", id: status.dig('source', 'submission_id'))
+    - if local_assigns.fetch(:show_action, true) && @ontology.admin?(session[:user])
+      = button_tag t('federation_metadata.sync'), type: :submit, form: 'federation_metadata_sync_form', class: 'btn btn-primary', disabled: status['unknown'] || %w[submission_correspondence_required sync_in_progress].include?(status['error_code']), data: {disable_with: t('federation_metadata.syncing')}

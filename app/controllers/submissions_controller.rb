@@ -1,8 +1,8 @@
 class SubmissionsController < ApplicationController
-  include SubmissionsHelper, SubmissionUpdater, OntologyUpdater
+  include SubmissionsHelper, SubmissionUpdater, OntologyUpdater, FederationMetadataHelper
   layout :determine_layout
-  before_action :authorize_and_redirect, :only => [:edit, :update, :create, :new]
-  before_action :authorize_read_only, :only => [:new, :create, :edit, :update]
+  before_action :authorize_and_redirect, :only => [:edit, :update, :create, :new, :metadata_sync]
+  before_action :authorize_read_only, :only => [:new, :create, :edit, :update, :metadata_sync]
   before_action :submission_metadata, only: [:create, :edit, :new, :update, :index]
   
 
@@ -82,6 +82,20 @@ class SubmissionsController < ApplicationController
       @category_attributes = category_attributes
     end
     render 'submissions/edit', layout: params[:container_id] ?  nil : 'ontology'
+  end
+
+  def metadata_sync
+    @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontology_id]).first
+    return head :forbidden unless @ontology&.admin?(session[:user])
+    begin
+      raw = LinkedData::Client::HTTP.post(federation_metadata_url(@ontology.acronym, params[:id]), {}, raw: true)
+      result = JSON.parse(raw)
+      key = result['state'] == 'synced' && result['error_code'].nil? ? :notice : :alert
+      flash[key] = t(key == :notice ? 'federation_metadata.success' : 'federation_metadata.failed')
+    rescue StandardError
+      flash[:alert] = t('federation_metadata.failed')
+    end
+    redirect_to edit_ontology_submission_path(@ontology.acronym, params[:id], invalidate_cache: true)
   end
 
   # When editing a submission (called when submit "Edit submission information" form)
