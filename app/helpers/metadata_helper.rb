@@ -5,8 +5,24 @@ module MetadataHelper
   end
 
   def submission_metadata
-    @metadata ||= Rails.cache.fetch('submission_metadata') do
-      JSON.parse(LinkedData::Client::HTTP.get("/submission_metadata", {}, {raw: true}))
+    return @metadata if @metadata
+
+    cached = Rails.cache.read('submission_metadata')
+    return @metadata = cached if valid_submission_metadata?(cached)
+
+    Rails.cache.delete('submission_metadata') unless cached.nil?
+    metadata = JSON.parse(LinkedData::Client::HTTP.get('/submission_metadata', {}, {raw: true}))
+    raise TypeError, 'Invalid submission metadata schema' unless valid_submission_metadata?(metadata)
+
+    Rails.cache.write('submission_metadata', metadata)
+    @metadata = metadata
+  end
+
+  def valid_submission_metadata?(metadata)
+    metadata.is_a?(Array) && metadata.any? && metadata.all? do |field|
+      field.is_a?(Hash) && field['attribute'].is_a?(String) && field['attribute'].present? &&
+        field['category'].is_a?(String) && field['enforce'].is_a?(Array) &&
+        field['enforce'].all? { |type| type.is_a?(String) }
     end
   end
 
