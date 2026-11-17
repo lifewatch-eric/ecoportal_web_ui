@@ -35,7 +35,7 @@ class LoginController < ApplicationController
     end
 
     logged_in_user = LinkedData::Client::Models::User.authenticate(username, params[:user][:password])
-    if logged_in_user && !logged_in_user.errors
+    if authenticated_user?(logged_in_user)
       login(logged_in_user)
       raw_redirect = params[:redirect] || session[:redirect]
       redirect = raw_redirect ? CGI.unescape(raw_redirect) : "/"
@@ -54,7 +54,7 @@ class LoginController < ApplicationController
     token_provider = helpers.omniauth_token_provider(params[:provider])
 
     logged_in_user = LinkedData::Client::HTTP.post("#{LinkedData::Client.settings.rest_url}/users/authenticate", { access_token: auth_code , token_provider: token_provider})
-    if logged_in_user && !logged_in_user.errors
+    if authenticated_user?(logged_in_user)
       login(logged_in_user)
       redirect = "/"
 
@@ -142,6 +142,11 @@ class LoginController < ApplicationController
   end
 
   private
+
+  def authenticated_user?(user)
+    user.respond_to?(:username) && user.respond_to?(:apikey) &&
+      response_success?(user) && user.errors.blank? && user.username.present? && user.apikey.present?
+  end
 
   def append_apikey_if_rest_url(redirect_url, user)
     return redirect_url if redirect_url.blank?

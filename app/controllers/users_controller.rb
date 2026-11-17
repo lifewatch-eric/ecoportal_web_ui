@@ -260,7 +260,7 @@ class UsersController < ApplicationController
     end
 
 
-    if ((!params[:orcidId].match(/^\d{4}+(-\d{4})+$/)) || (params[:orcidId].length != 19)) && !(params[:orcidId].nil? || params[:orcidId].length < 1)
+    if params[:orcidId].present? && ((!params[:orcidId].match(/^\d{4}+(-\d{4})+$/)) || (params[:orcidId].length != 19))
       errors << t('users.validate_orcid')
     end
 
