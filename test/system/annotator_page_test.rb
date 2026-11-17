@@ -6,7 +6,6 @@ class AnnotatorPageTest < ApplicationSystemTestCase
         WebMock.disable!
         @apikey = LinkedData::Client.settings.apikey
         @annotator_api = $ANNOTATOR_URL
-        @host = "#{@annotator_api.split('/')[-2]}:443"
         @annotator_text_area = ".annotator-page-text-area > textarea"
         @sample_response = fixtures(:annotator)["sample_response"]
     end
@@ -51,12 +50,17 @@ class AnnotatorPageTest < ApplicationSystemTestCase
 
         # Mock the api call for the annotator with the entered text
         WebMock.enable!
+        ontologies = @sample_response.map do |annotation|
+          id = annotation.fetch('annotatedClass').fetch('links').fetch('ontology')
+          {'@id' => id, '@type' => 'http://data.bioontology.org/metadata/Ontology', 'name' => id.split('/').last}
+        end.uniq
+        stub_request(:get, /\A#{Regexp.escape(LinkedData::Client.settings.rest_url.chomp('/') + '/ontologies')}(?:\?.*)?\z/)
+            .to_return(status: 200, body: ontologies.to_json, headers: {'Content-Type' => 'application/json'})
         stub_request(:get, "#{@annotator_api}?class_hierarchy_max_level=None&confidence_threshold=0&score_threshold=0&text=Melanoma%20is%20a%20malignant%20tumor%20of%20melanocytes%20found%20mainly&whole_word_only=true")
             .with(
                 headers: {
                         'Accept'=>'application/json',
                         'Authorization'=>"apikey token=#{@apikey}",
-                        'Host'=> @host,
                         'User-Agent'=>'NCBO API Ruby Client v0.1.0'
                 })
             .to_return(status: 200, body: @sample_response.to_json, headers: {})
@@ -94,7 +98,6 @@ class AnnotatorPageTest < ApplicationSystemTestCase
                 headers: {
                         'Accept'=>'application/json',
                         'Authorization'=>"apikey token=#{@apikey}",
-                        'Host'=> @host,
                         'User-Agent'=>'NCBO API Ruby Client v0.1.0'
                 })
             .to_return(status: 200, body: ([]).to_json, headers: {})

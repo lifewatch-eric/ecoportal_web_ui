@@ -19,8 +19,12 @@ class ActiveSupport::TestCase
   WebMock.allow_net_connect!
 
   Capybara.server_host = "0.0.0.0"
+  Capybara.server_port ||= 3001
   Capybara.app_host = "http://#{Socket.gethostname}:#{Capybara.server_port}" 
   setup do
+    Thread.current[:session] = nil
+    Thread.current[:request] = nil
+    Thread.current[:slice] = nil
     FlipperSetup.test_configure!
   end
 end

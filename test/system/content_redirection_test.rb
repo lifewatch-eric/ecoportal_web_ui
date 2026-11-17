@@ -1,4 +1,5 @@
 require "application_system_test_case"
+require 'rdf/ntriples'
 require 'webmock/minitest'
 
 class ContentRedirectionTest < ApplicationSystemTestCase
@@ -41,7 +42,7 @@ class ContentRedirectionTest < ApplicationSystemTestCase
     click_link('Classes')
     assert_selector(@generate_portal_link_button, visible: true, wait: 10)
     generated_uri = find(@generate_portal_link_button + " .clipboard.d-flex.align-items-center").find('div[data-clipboard-target="content"]', visible: :all).native.attribute('innerHTML').strip
-    assert_equal "http://localhost:3000/ontologies/STY/T071", generated_uri
+    assert_equal "#{$UI_URL.chomp('/')}/ontologies/STY/T071", generated_uri
     find(@generate_portal_link_button, visible: :all).click
     assert_selector(@accordion_concept_details, visible: true, wait: 10)
     find(@accordion_concept_details, visible: :all).click
@@ -54,16 +55,28 @@ class ContentRedirectionTest < ApplicationSystemTestCase
       content = find("div#resource_content_modal pre code", visible: true).text.strip
       case format
       when "json"
-        assert_equal JSON.parse(content), @json_response
+        assert_equal @json_response, JSON.parse(content)
       when "xml"
-        assert_equal content, @xml_response
+        assert_equal normalized_rdf_xml(@xml_response), normalized_rdf_xml(content)
       when "ntriples"
-        assert_equal content, @ntriples_response
+        expected = RDF::NTriples::Reader.new(@ntriples_response, validate: true).to_a
+        actual = RDF::NTriples::Reader.new(content, validate: true).to_a
+        assert_equal expected.to_set, actual.to_set
       when "turtle"
-        assert_equal content, @turtle_response
+        assert_equal @turtle_response, content
       end
       find('button.close[data-action="turbo-modal#hide"]').click
     end
   end
 
+  private
+
+  def normalized_rdf_xml(xml)
+    document = Nokogiri::XML(xml) { |config| config.strict.noblanks }
+    # RDF properties of these fixture subjects are unordered.
+    document.xpath('//*[@rdf:about]', 'rdf' => 'http://www.w3.org/1999/02/22-rdf-syntax-ns#').each do |subject|
+      subject.element_children.sort_by(&:to_xml).each { |property| subject.add_child(property) }
+    end
+    document.canonicalize
+  end
 end

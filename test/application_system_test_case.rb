@@ -10,6 +10,12 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   include ApplicationTestHelpers::Agents
   include ApplicationTestHelpers::Federation
 
+  def self.fixture_download_url
+    @download_server ||= Capybara::Server.new(Rack::File.new(Rails.root.join('test/fixtures/files')),
+                                              host: Capybara.server_host, port: nil).boot
+    "http://#{URI(Capybara.app_host).host}:#{@download_server.port}/ontology.rdf"
+  end
+
   driven_by :selenium, using: ENV['CI'].present? ? :headless_chrome : :chrome, screen_size: [1400, 1400], options: {
     browser: :remote,
     url: "http://localhost:4444"
@@ -33,6 +39,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   end
 
   def login_in_as(user, admin: false)
+    Capybara.reset_sessions!
     create_user(user, admin: admin)
 
     visit login_index_url

@@ -1,12 +1,22 @@
 require "application_system_test_case"
+require_relative '../helpers/federation_api_fixture'
 
 class FederationTest < ApplicationSystemTestCase
+  include FederationAPIFixture
 
   setup do
     @search_path = "/search"
-    @query = "test"
+    @query = "Tissue"
     @ontologies_path = "/ontologies"
-    federate_with(AGROPORTAL, PORTAL_DOWN)
+    start_federation_api
+  end
+
+  teardown do
+    Capybara.reset_sessions!
+    restore_federation
+    WebMock.reset!
+    WebMock.allow_net_connect!
+    WebMock.disable!
   end
 
   test "perform federated search in search page and make sure federation is working" do
@@ -17,7 +27,8 @@ class FederationTest < ApplicationSystemTestCase
     visit "#{@search_path}?q=#{@query}&lang=all&portals%5B%5D=agroportal"
     results_count_federation = find('.search-page-number-of-results').text.scan(/\d+/).first.to_i
 
-    assert_not_equal results_count_no_federation, results_count_federation
+    assert_not_equal results_count_no_federation, results_count_federation,
+                     all('.alert-warning-type').map(&:text).join(' ')
 
     results_titles = all("a.title div").map { |div| div.text.strip }
 
@@ -86,6 +97,20 @@ class FederationTest < ApplicationSystemTestCase
   test 'federated_search_when_portal_down' do
     visit "#{@search_path}?q=#{@query}&lang=all&portals%5B%5D=testportal-down"
     assert_selector ".alert-warning-type", visible: true
+  end
+
+  test 'root catalog 5xx keeps local search results and reports the failed portal' do
+    visit "#{@search_path}?q=#{@query}&lang=all&portals%5B%5D=catalog-down"
+    assert_selector '.alert-warning-type', visible: true
+    assert_selector 'a.title div', text: 'Tissue'
+    assert_includes @catalog_requests, 'GET'
+  end
+
+  test 'root catalog 5xx keeps local browse results and reports the failed portal' do
+    visit "#{@ontologies_path}?sort_by=ontology_name&portals=catalog-down"
+    assert_selector '.alert-warning-type', visible: true
+    assert_selector '.browse-ontology-title', text: 'Semantic Types'
+    assert_includes @catalog_requests, 'GET'
   end
 
   test 'federated_browse_when_portal_down' do

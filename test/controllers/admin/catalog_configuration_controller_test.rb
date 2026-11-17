@@ -11,6 +11,7 @@ class Admin::CatalogConfigurationControllerTest < ActiveSupport::TestCase
   include ApplicationTestHelpers::Federation
 
   setup do
+    @portal_host = URI(AGROPORTAL.fetch(:ui)).host
     @original_cache = Rails.cache
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
     FederatedPortal.delete_all
@@ -51,12 +52,12 @@ class Admin::CatalogConfigurationControllerTest < ActiveSupport::TestCase
   end
 
   test 'derives the current portal domain from the request host' do
-    controller = build_controller(host: 'agroportal.eu', instances: [AGROPORTAL])
-    assert_equal 'agroportal.eu', controller.send(:current_portal_domain)
+    controller = build_controller(host: @portal_host, instances: [AGROPORTAL])
+    assert_equal @portal_host, controller.send(:current_portal_domain)
   end
 
   test 'allows federation when the request host matches a federated portal' do
-    controller = build_controller(host: 'agroportal.eu', instances: [AGROPORTAL])
+    controller = build_controller(host: @portal_host, instances: [AGROPORTAL])
     assert controller.send(:current_portal_federated_on_source?)
   end
 
@@ -69,7 +70,7 @@ class Admin::CatalogConfigurationControllerTest < ActiveSupport::TestCase
     controller = build_controller(host: 'unknown.example.org', instances: [AGROPORTAL])
     assert_not controller.send(:federation_allowed?)
 
-    controller = build_controller(host: 'agroportal.eu', instances: [AGROPORTAL])
+    controller = build_controller(host: @portal_host, instances: [AGROPORTAL])
     assert controller.send(:federation_allowed?)
   end
 
@@ -82,11 +83,11 @@ class Admin::CatalogConfigurationControllerTest < ActiveSupport::TestCase
   end
 
   test 'excludes the current portal from the federated list' do
-    controller = build_controller(host: 'agroportal.eu', instances: [AGROPORTAL])
+    controller = build_controller(host: @portal_host, instances: [AGROPORTAL])
     domain = controller.send(:current_portal_domain)
 
     portals = [
-      OpenStruct.new(ui: 'https://agroportal.eu/', api: 'https://data.agroportal.eu/'),
+      OpenStruct.new(ui: AGROPORTAL.fetch(:ui), api: AGROPORTAL.fetch(:api)),
       OpenStruct.new(ui: 'https://other.portal.org/', api: 'https://data.other.portal.org/')
     ]
 

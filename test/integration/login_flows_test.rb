@@ -53,24 +53,24 @@ class LoginFlowsTest < ActionDispatch::IntegrationTest
     get "/accounts/#{new_user.username}"
     assert_response :success
 
-    assert_select '.account-page-title', text: 'My account'
+    assert_select '.account-page-title', text: I18n.t('users.show.my_account')
 
-    assert_select '.title', text: 'First name:'
+    assert_select '.title', text: I18n.t('users.show.first_name')
     assert_select '.info', text: new_user.firstName
 
-    assert_select '.title', text: 'Last name:'
+    assert_select '.title', text: I18n.t('users.show.last_name')
     assert_select '.info', text: new_user.lastName
 
-    assert_select '.title', text: 'Email:'
+    assert_select '.title', text: I18n.t('users.show.email')
     assert_select '.info', text: new_user.email
 
-    assert_select '.title', text: 'Username:'
+    assert_select '.title', text: I18n.t('users.show.username')
     assert_select '.info', text: new_user.username
 
-    assert_select '.title', text: 'ORCID:'
+    assert_select '.title', text: I18n.t('users.show.orcid_id')
     assert_select '.info', text: new_user.orcidId
 
-    assert_select '.title', text: 'GitHub account:'
+    assert_select '.title', text: I18n.t('users.show.github_id')
     assert_select '.info', text: new_user.githubId
   end
 

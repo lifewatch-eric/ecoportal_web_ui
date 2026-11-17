@@ -72,7 +72,7 @@ class AgentFlowsTest < ApplicationSystemTestCase
   def edit_agent_flow(agent, person_count: , organization_count: )
     wait_for_text "TYPE"
     agent_fill(agent, parent_id: agent.id)
-    # assert_text "New agent added successfully"
+    assert_text I18n.t('agents.update_agent'), wait: 10
     find('.close').click
     sleep 1
     within "table#agents-table" do

@@ -8,7 +8,10 @@ class SubmissionFlowsTest < ApplicationSystemTestCase
     @user_bob = fixtures(:users)[:bob]
     @new_ontology = fixtures(:ontologies)[:ontology1]
     @new_submission = fixtures(:submissions)[:submission1]
-    teardown
+    fixtures(:submissions).each_pair do |_, submission|
+      submission.pullLocation = ApplicationSystemTestCase.fixture_download_url
+    end
+    cleanup_submission_fixtures
     @groups = create_groups
     @categories = create_categories
     @user_bob = create_user(@user_bob)
@@ -21,6 +24,10 @@ class SubmissionFlowsTest < ApplicationSystemTestCase
   end
 
   teardown do
+    cleanup_submission_fixtures
+  end
+
+  def cleanup_submission_fixtures
     delete_user(@user_bob)
     delete_user(@logged_user)
     delete_ontologies([@new_ontology])

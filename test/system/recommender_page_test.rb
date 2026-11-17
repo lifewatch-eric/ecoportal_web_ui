@@ -7,7 +7,7 @@ class RecommenderPageTest < ApplicationSystemTestCase
         @apikey = LinkedData::Client.settings.apikey
         @host = LinkedData::Client.settings.rest_url
         @recommender_api = "#{@host}/recommender"
-        @ontologies_url = "#{@host}/ontologies?include=acronym,name"
+        @ontologies_url = "#{@host}/ontologies"
 
         ## Remove http:// from the host url
         uri = URI.parse(@host)
@@ -61,6 +61,7 @@ class RecommenderPageTest < ApplicationSystemTestCase
         # Mock the response of the API calling /ontologies
         WebMock.stub_request(:get, @ontologies_url)
             .with(
+              query: hash_including('include' => 'acronym,name'),
               headers: {
                     'Accept'=>'application/json',
                     'Authorization'=>"apikey token=#{@apikey}",
@@ -97,7 +98,7 @@ class RecommenderPageTest < ApplicationSystemTestCase
         find(@recommender_text_area).fill_in(with: 'input to show no result')
 
         # Mock the response of the API calling /recommender using for an input that returns no results
-        WebMock.stub_request(:post, "http://localhost:9393/recommender")
+        WebMock.stub_request(:post, @recommender_api)
         .with(
           body: "{\"input\":\"input to show no result\",\"input_type\":\"1\",\"output_type\":\"1\",\"wc\":\"0.55\",\"wa\":\"0.15\",\"wd\":\"0.15\",\"ws\":\"0.15\",\"max_elements_set\":\"3\",\"controller\":\"recommender\",\"action\":\"index\"}",
           headers: {
