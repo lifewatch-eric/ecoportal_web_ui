@@ -1,3 +1,4 @@
+require 'test_helper'
 require 'logger'
 require 'benchmark'
 require 'minitest/autorun'
@@ -33,7 +34,7 @@ class FederationMetadataCacheTest < Minitest::Test
     ['/ontologies', '/submissions', '/ontologies/FED', '/ontologies/FED/submissions',
       '/ontologies/FED/submissions/3', '/ontologies/FED/latest_submission',
       '/ontologies/FED/submissions/3/datacite_metadata_json',
-      '/ontologies/FED/latest_submission/ecoportal_metadata_json', '/contacts/1', '/agents/1'].each do |path|
+      '/ontologies/FED/latest_submission/ecoportal_metadata_json', '/contacts/1', '/agents/1', '/Agents/1'].each do |path|
       uri = 'http://metadata.fixture.test' + path
       stub = stub_request(:get, uri).to_return(
         {body: JSON.generate(description: 'Old metadata'), headers: {'Cache-Control' => 'public, max-age=3600', 'Last-Modified' => 'Tue, 17 Nov 2026 10:00:00 GMT'}},
