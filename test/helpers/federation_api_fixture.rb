@@ -39,7 +39,8 @@ module FederationAPIFixture
                            'ontology' => local + '/ontologies/STY', 'ui' => AGROPORTAL.fetch(:ui) + 'ontologies/FEDFIXTURE',
                            '@context' => {}}}
     {'/' => catalog, '/ontologies' => [ontology], '/submissions' => [submission],
-     '/categories' => [category], '/groups' => [], '/search' => {'collection' => [concept]}}.each do |path, body|
+     '/categories' => [category], '/groups' => [], '/analytics' => {},
+     '/search' => {'collection' => [concept]}}.each do |path, body|
       responses[path] = body.to_json.gsub(local, remote).gsub('/STY', '/FEDFIXTURE').gsub('"STY"', '"FEDFIXTURE"')
     end
     responses['/down'] = catalog.to_json.gsub(local, remote + '/down')
