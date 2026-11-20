@@ -160,6 +160,7 @@ GEM
     diff-lcs (1.6.2)
     docile (1.4.1)
     domain_name (0.6.20240107)
+    drb (2.2.3)
     ebnf (2.6.0)
       base64 (~> 0.2)
       htmlentities (~> 4.3)
@@ -334,6 +335,7 @@ GEM
     multi_json (1.15.0)
     multi_xml (0.6.0)
     multipart-post (2.4.1)
+    mutex_m (0.3.0)
     mysql2 (0.5.6)
     net-ftp (0.2.1)
       net-protocol
@@ -358,11 +360,15 @@ GEM
     net-ssh (7.3.0)
     netrc (0.11.0)
     nio4r (2.7.4)
-    nokogiri (1.13.10-aarch64-linux)
+    nokogiri (1.19.7-aarch64-linux-gnu)
       racc (~> 1.4)
-    nokogiri (1.13.10-arm64-darwin)
+    nokogiri (1.19.7-aarch64-linux-musl)
       racc (~> 1.4)
-    nokogiri (1.13.10-x86_64-linux)
+    nokogiri (1.19.7-arm64-darwin)
+      racc (~> 1.4)
+    nokogiri (1.19.7-x86_64-linux-gnu)
+      racc (~> 1.4)
+    nokogiri (1.19.7-x86_64-linux-musl)
       racc (~> 1.4)
     oauth2 (2.0.12)
       faraday (>= 0.17.3, < 4.0)
@@ -682,6 +688,7 @@ DEPENDENCIES
   dalli
   debug
   deepl-rb
+  drb
   ed25519 (>= 1.2, < 2.0)
   ffi (~> 1.16.3)
   flag-icons-rails (~> 3.4)
@@ -705,10 +712,11 @@ DEPENDENCIES
   letter_opener_web (~> 2.0)
   lookbook (~> 1.5.5)
   multi_json
+  mutex_m
   mysql2
   net-ftp (~> 0.2.0)
   net-http (~> 0.3.2)
-  nokogiri (~> 1.13.10)
+  nokogiri (~> 1.19.7)
   oj
   omniauth
   omniauth-github

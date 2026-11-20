@@ -185,12 +185,15 @@ group :test do
 
   # Testing framework for Rails
   gem 'rspec-rails'
+
+  # Ruby 3.4 no longer ships drb by default; the Rails 7.0 test runner needs it
+  gem 'drb'
 end
 
 gem 'concurrent-ruby', '1.3.4'
 
 # pinned gems for Centos 7 to remove when no more needed
-gem 'nokogiri', '~> 1.13.10'
+gem 'nokogiri', '~> 1.19.7'
 gem 'rexml'
 gem "sparql", "~> 3.3"
 
@@ -199,3 +202,4 @@ gem 'flipper'
 gem 'flipper-ui'
 gem 'flipper-active_record'
 gem 'flipper-active_support_cache_store'
+gem 'mutex_m'
