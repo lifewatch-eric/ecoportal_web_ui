@@ -68,6 +68,13 @@ class FederationMetadataHelperTest < Minitest::Test
     end
   end
 
+  def test_invalid_source_metadata_has_its_own_message
+    key = @view.federation_metadata_error_key('invalid_source_metadata')
+    assert_equal 'invalid_source_metadata', key
+    %i[en fr].each { |locale| assert I18n.exists?("federation_metadata.#{key}", locale) }
+    assert_equal 'failed', @view.federation_metadata_error_key('unknown_code')
+  end
+
   def test_local_source_and_new_submission_do_not_lock_fields
     LinkedData::Client::HTTP.stub(:get, status([])) do
       refute @view.canonical_metadata_field?('description')

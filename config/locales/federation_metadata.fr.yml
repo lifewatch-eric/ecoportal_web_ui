@@ -28,3 +28,4 @@ fr:
     cancel_review: Annuler
     review_expired: La vérification a expiré ou la soumission a changé. Relancez la synchronisation pour vérifier la source actuelle.
     source_unavailable: Le portail canonique est indisponible. Vos métadonnées enregistrées ont été conservées ; réessayez plus tard.
+    invalid_source_metadata: Les métadonnées du portail canonique pour cette soumission ne peuvent pas être enregistrées ici car elles ne respectent pas les exigences d’EcoPortal. Vos métadonnées enregistrées ont été conservées ; demandez aux curateurs du portail canonique de les vérifier.

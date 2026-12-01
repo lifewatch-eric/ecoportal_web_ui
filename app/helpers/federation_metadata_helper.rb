@@ -53,6 +53,7 @@ module FederationMetadataHelper
   def federation_metadata_error_key(code)
     {'submission_correspondence_required' => 'correspondence_required', 'source_submission_missing' => 'missing_submission',
       'missing_source_credential' => 'configuration_unavailable', 'source_not_canonical' => 'source_not_canonical',
-      'sync_in_progress' => 'in_progress', 'review_expired' => 'review_expired', 'source_unavailable' => 'source_unavailable'}.fetch(code, 'failed')
+      'sync_in_progress' => 'in_progress', 'review_expired' => 'review_expired', 'source_unavailable' => 'source_unavailable',
+      'invalid_source_metadata' => 'invalid_source_metadata'}.fetch(code, 'failed')
   end
 end

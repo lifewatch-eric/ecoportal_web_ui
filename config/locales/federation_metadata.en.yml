@@ -28,3 +28,4 @@ en:
     cancel_review: Cancel
     review_expired: The review expired or the submission changed. Start Sync Metadata again to review the current source.
     source_unavailable: The canonical portal is unavailable. Your saved metadata has been kept; try again later.
+    invalid_source_metadata: The canonical portal's metadata for this submission could not be saved here because it does not meet EcoPortal's requirements. Your saved metadata has been kept; ask the canonical portal's curators to check it.
