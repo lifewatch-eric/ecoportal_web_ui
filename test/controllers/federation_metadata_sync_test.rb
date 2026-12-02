@@ -101,6 +101,7 @@ class FederationMetadataSyncControllerTest < Minitest::Test
     })
     html = @controller.view_context.render(template: 'submissions/metadata_sync_review')
     assert_includes html, 'Confirm and synchronize'
+    assert_includes html, 'You are about to re-sync the metadata of FED submission 3 with Canonical. Proceed?'
     assert_includes html, 'name="review_token"'
     assert_includes html, 'value="review-fixture"'
     assert_includes html, 'https://canonical.example.org/ontologies/A/submissions/3'

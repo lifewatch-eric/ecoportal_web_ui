@@ -10,20 +10,13 @@ en:
     never_synced: Never synchronized.
     success: Metadata synchronized successfully.
     failed: Synchronization could not be completed. Review the saved metadata before trying again.
-    correspondence_required: 'Source and local correspondence for submission %{id} requires review before synchronization can run.'
-    missing_submission: 'The canonical portal has no submission %{id}. Metadata was not synchronized.'
+    correspondence_required: 'Submission %{id} has not been confirmed for synchronization yet. Use Sync Metadata to confirm it.'
+    missing_submission: The canonical portal has no submission for this ontology. Metadata was not synchronized.
     configuration_unavailable: Federation source configuration is unavailable. Ask an administrator to review it.
     source_not_canonical: The configured source is itself federated. The canonical source requires review.
-    review_title: Confirm submission correspondence
-    review_explanation: Review the local and canonical submissions before the first synchronization. Confirmation is saved separately from successful synchronization and is used by future manual and scheduled runs.
-    review_field: Field
-    review_local: EcoPortal
-    review_acronym: Ontology acronym
-    review_submission_id: Submission ID
-    review_version: Version
-    review_released: Release date
-    review_source: 'Canonical submission:'
-    review_warning: Confirm only if these are corresponding submissions. Version labels and dates alone do not establish correspondence. If you are unsure, cancel and request a review. Confirmation does not import or renumber versions.
+    review_title: Confirm metadata synchronization
+    review_question: 'You are about to re-sync the metadata of %{acronym} submission %{id} with %{portal}. Proceed?'
+    review_source: 'Latest canonical submission:'
     confirm_sync: Confirm and synchronize
     cancel_review: Cancel
     review_expired: The review expired or the submission changed. Start Sync Metadata again to review the current source.

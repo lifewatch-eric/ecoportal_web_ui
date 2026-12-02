@@ -10,20 +10,13 @@ fr:
     never_synced: Jamais synchronisé.
     success: Les métadonnées ont été synchronisées.
     failed: La synchronisation a échoué. Vérifiez les métadonnées enregistrées avant de réessayer.
-    correspondence_required: 'La correspondance des soumissions source et locale pour la soumission %{id} doit être vérifiée avant la synchronisation.'
-    missing_submission: 'Le portail canonique ne possède pas de soumission %{id}. Les métadonnées ne sont pas synchronisées.'
+    correspondence_required: 'La soumission %{id} n’a pas encore été confirmée pour la synchronisation. Utilisez « Synchroniser les métadonnées » pour la confirmer.'
+    missing_submission: Le portail canonique ne possède aucune soumission pour cette ontologie. Les métadonnées ne sont pas synchronisées.
     configuration_unavailable: La configuration de la source est indisponible. Contactez un administrateur.
     source_not_canonical: La source configurée est elle-même fédérée. Le portail canonique doit être vérifié.
-    review_title: Confirmer la correspondance des soumissions
-    review_explanation: Vérifiez les soumissions locale et canonique avant la première synchronisation. La confirmation est enregistrée indépendamment de la réussite de la synchronisation et sera utilisée pour les synchronisations manuelles et planifiées.
-    review_field: Champ
-    review_local: EcoPortal
-    review_acronym: Acronyme de l’ontologie
-    review_submission_id: Identifiant de soumission
-    review_version: Version
-    review_released: Date de publication
-    review_source: 'Soumission canonique :'
-    review_warning: Confirmez uniquement si les soumissions se correspondent. Les versions et les dates ne suffisent pas à établir cette correspondance. En cas de doute, annulez et demandez une vérification. La confirmation n’importe ni ne renumérote les versions.
+    review_title: Confirmer la synchronisation des métadonnées
+    review_question: 'Vous êtes sur le point de resynchroniser les métadonnées de la soumission %{id} de %{acronym} avec %{portal}. Continuer ?'
+    review_source: 'Dernière soumission canonique :'
     confirm_sync: Confirmer et synchroniser
     cancel_review: Annuler
     review_expired: La vérification a expiré ou la soumission a changé. Relancez la synchronisation pour vérifier la source actuelle.

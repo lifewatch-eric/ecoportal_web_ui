@@ -45,9 +45,9 @@ module FederationMetadataHelper
     federation_source_link('source' => source.merge('ui_url' => source['submission_url']))
   end
 
-  def federation_review_value(value)
-    texts = value.is_a?(Hash) ? value.values.flatten : Array(value)
-    texts.reject { |text| text.to_s.empty? }.join(', ').presence || '—'
+  def federation_sync_question(status)
+    t('federation_metadata.review_question', acronym: @ontology.acronym,
+      id: status.dig('source', 'submission_id'), portal: status.dig('source', 'portal'))
   end
 
   def federation_metadata_error_key(code)
