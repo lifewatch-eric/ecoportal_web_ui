@@ -91,13 +91,13 @@ class FederationMetadataHelperTest < Minitest::Test
     assert_match(/https:\/\/canonical.example.org/, @view.federation_source_link('source' => {'ui_url' => 'https://canonical.example.org', 'portal' => 'Canonical'}))
   end
 
-  def test_locked_group_tag_links_to_the_canonical_portal
+  def test_locked_group_tag_names_the_canonical_portal_without_a_link
     body = JSON.generate(state: 'synced', managed_fields: ['description'],
                          source: {portal: 'Canonical', ui_url: 'https://canonical.example.org/ontologies/FED'})
     LinkedData::Client::HTTP.stub(:get, body) do
       html = input('description')
       assert_match(/federation-locked-tag/, html)
-      assert_match(%r{href="https://canonical.example.org/ontologies/FED"}, html)
+      refute_match(/<a /, html)
     end
   end
 

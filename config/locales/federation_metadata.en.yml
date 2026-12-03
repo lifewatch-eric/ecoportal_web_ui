@@ -3,7 +3,6 @@ en:
     title: Canonical metadata
     managed: This metadata is curated at the canonical portal.
     synced_from: Synced from %{portal}
-    edit_there: edit it there
     pairing: 'EcoPortal submission %{id} ← %{portal} submission %{source_id}'
     older_submission: 'Older submission. Only the latest submission is synchronized from %{portal}.'
     go_to_latest: 'Go to submission %{id}'

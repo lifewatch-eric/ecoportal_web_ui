@@ -52,15 +52,12 @@ module FederationMetadataHelper
     status['synced_from'].to_s[%r{/submissions/(\d+)\z}, 1]
   end
 
-  # Tag shown on each locked field group: names the canonical portal and links to it.
+  # Tag shown on each locked field group, naming the canonical portal.
   def federation_locked_tag
-    status = federation_metadata_status
-    portal = status.dig('source', 'portal')
+    portal = federation_metadata_status.dig('source', 'portal')
     text = portal ? t('federation_metadata.synced_from', portal: portal) : t('federation_metadata.managed')
-    url = federation_source_url(status)
-    edit = url ? safe_join([' · ', link_to(t('federation_metadata.edit_there'), url, rel: 'noopener', target: '_blank')]) : ''
     tag.span(class: 'federation-locked-tag') do
-      safe_join([inline_svg_tag('icons/lock.svg', aria_hidden: true), tag.span(text), edit])
+      safe_join([inline_svg_tag('icons/lock.svg', aria_hidden: true), tag.span(text)])
     end
   end
 

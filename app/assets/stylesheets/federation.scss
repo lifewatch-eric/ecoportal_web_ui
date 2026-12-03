@@ -6,7 +6,6 @@
 .federation-locked-tag {
     display: inline-flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 6px;
     padding: 3px 8px;
     border-radius: 4px;
@@ -17,10 +16,6 @@
     width: 14px;
     height: 14px;
     flex-shrink: 0;
-}
-.federation-locked-tag a {
-    color: inherit;
-    text-decoration: underline;
 }
 .federation-locked input,
 .federation-locked textarea,
