@@ -1,3 +1,37 @@
+.federation-locked > legend {
+    font-size: 0.875rem;
+    margin-bottom: 6px;
+    width: auto;
+}
+.federation-locked-tag {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background-color: #e7f1fa;
+    color: #0c447c;
+}
+.federation-locked-tag svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+.federation-locked-tag a {
+    color: inherit;
+    text-decoration: underline;
+}
+.federation-locked input,
+.federation-locked textarea,
+.federation-locked select,
+.federation-locked .form-control,
+.federation-locked .ts-control {
+    background-color: #eef0f2 !important;
+    color: #495057 !important;
+    cursor: not-allowed;
+}
+
 .federation-portal-button{
     display: flex;
     justify-content: center;

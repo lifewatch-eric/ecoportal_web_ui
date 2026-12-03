@@ -31,13 +31,37 @@ module FederationMetadataHelper
       (field.to_s == 'subjects' && status['managed_fields'].include?('hasDomain'))
   end
 
-  def federation_source_link(status)
-    source = status['source'] || {}
-    uri = URI.parse(source['ui_url'].to_s)
-    return unless uri.scheme == 'https' && uri.host && !uri.userinfo && !uri.query && !uri.fragment
-    link_to(source['portal'], uri.to_s, rel: 'noopener')
+  def federation_source_url(status)
+    uri = URI.parse(status.dig('source', 'ui_url').to_s)
+    uri.to_s if uri.scheme == 'https' && uri.host && !uri.userinfo && !uri.query && !uri.fragment
   rescue URI::InvalidURIError
     nil
+  end
+
+  def federation_source_link(status)
+    url = federation_source_url(status)
+    link_to(status.dig('source', 'portal'), url, rel: 'noopener') if url
+  end
+
+  # The API only syncs the latest submission; an unknown latest (older API) keeps the old behaviour.
+  def federation_latest_submission?(status, submission_id)
+    status['latest_submission_id'].nil? || status['latest_submission_id'].to_i == submission_id.to_i
+  end
+
+  def federation_synced_from_id(status)
+    status['synced_from'].to_s[%r{/submissions/(\d+)\z}, 1]
+  end
+
+  # Tag shown on each locked field group: names the canonical portal and links to it.
+  def federation_locked_tag
+    status = federation_metadata_status
+    portal = status.dig('source', 'portal')
+    text = portal ? t('federation_metadata.synced_from', portal: portal) : t('federation_metadata.managed')
+    url = federation_source_url(status)
+    edit = url ? safe_join([' · ', link_to(t('federation_metadata.edit_there'), url, rel: 'noopener', target: '_blank')]) : ''
+    tag.span(class: 'federation-locked-tag') do
+      safe_join([inline_svg_tag('icons/lock.svg', aria_hidden: true), tag.span(text), edit])
+    end
   end
 
   def federation_review_source_link(review)
@@ -54,6 +78,6 @@ module FederationMetadataHelper
     {'submission_correspondence_required' => 'correspondence_required', 'source_submission_missing' => 'missing_submission',
       'missing_source_credential' => 'configuration_unavailable', 'source_not_canonical' => 'source_not_canonical',
       'sync_in_progress' => 'in_progress', 'review_expired' => 'review_expired', 'source_unavailable' => 'source_unavailable',
-      'invalid_source_metadata' => 'invalid_source_metadata'}.fetch(code, 'failed')
+      'invalid_source_metadata' => 'invalid_source_metadata', 'not_latest_submission' => 'not_latest'}.fetch(code, 'failed')
   end
 end

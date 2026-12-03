@@ -152,8 +152,8 @@ module SubmissionsHelper
       tag.div(class: 'd-flex w-100 mb-3') do
         html = tag.div(class: 'flex-grow-1 mr-1') do
           if managed
-            tag.fieldset(disabled: true, class: 'w-100') do
-              tag.legend(t('federation_metadata.managed'), class: 'small') + capture(&block)
+            tag.fieldset(disabled: true, class: 'w-100 federation-locked') do
+              tag.legend(federation_locked_tag) + capture(&block)
             end
           else
             capture(&block)

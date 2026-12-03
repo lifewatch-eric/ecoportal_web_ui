@@ -1,7 +1,7 @@
 = turbo_frame_tag 'summary', target:"_top" do
   = not_ready_submission_alert(submission: @submission_latest)
   - if @submission_latest
-    = render 'submissions/federation_metadata', submission: @submission_latest, show_action: false
+    = render 'submissions/federation_metadata', submission: @submission_latest, standalone: true
   .summary-page-center
     .summary-page-first-row
       = render partial: 'ontologies/sections/metadata/ontology_description_section'

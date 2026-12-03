@@ -19,6 +19,7 @@ class FederationMetadataHelperTest < Minitest::Test
     def save_button(**); tag.button('Save'); end
     def cancel_button(*); ''.html_safe; end
     def cancel_link(**); '/cancel'; end
+    def inline_svg_tag(*, **); '<svg></svg>'.html_safe; end
   end
 
   def setup
@@ -88,6 +89,26 @@ class FederationMetadataHelperTest < Minitest::Test
       assert_nil @view.federation_source_link('source' => {'ui_url' => url, 'portal' => 'Canonical'})
     end
     assert_match(/https:\/\/canonical.example.org/, @view.federation_source_link('source' => {'ui_url' => 'https://canonical.example.org', 'portal' => 'Canonical'}))
+  end
+
+  def test_locked_group_tag_links_to_the_canonical_portal
+    body = JSON.generate(state: 'synced', managed_fields: ['description'],
+                         source: {portal: 'Canonical', ui_url: 'https://canonical.example.org/ontologies/FED'})
+    LinkedData::Client::HTTP.stub(:get, body) do
+      html = input('description')
+      assert_match(/federation-locked-tag/, html)
+      assert_match(%r{href="https://canonical.example.org/ontologies/FED"}, html)
+    end
+  end
+
+  def test_only_the_latest_submission_offers_sync
+    assert @view.federation_latest_submission?({'latest_submission_id' => 3}, '3')
+    refute @view.federation_latest_submission?({'latest_submission_id' => 4}, 3)
+    assert @view.federation_latest_submission?({}, 3)
+    assert_equal '8', @view.federation_synced_from_id('synced_from' => 'https://canonical.example.org/ontologies/FED/submissions/8')
+    assert_nil @view.federation_synced_from_id({})
+    key = @view.federation_metadata_error_key('not_latest_submission')
+    %i[en fr].each { |locale| assert I18n.exists?("federation_metadata.#{key}", locale) }
   end
 
   def test_native_client_base_exception_keeps_fields_locked

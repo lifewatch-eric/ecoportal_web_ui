@@ -2,6 +2,12 @@ en:
   federation_metadata:
     title: Canonical metadata
     managed: This metadata is curated at the canonical portal.
+    synced_from: Synced from %{portal}
+    edit_there: edit it there
+    pairing: 'EcoPortal submission %{id} ← %{portal} submission %{source_id}'
+    older_submission: 'Older submission. Only the latest submission is synchronized from %{portal}.'
+    go_to_latest: 'Go to submission %{id}'
+    not_latest: Only the latest submission can be synchronized. Open the latest submission and sync it there.
     source: 'Source:'
     last_synced: 'Last successful synchronization: %{time}'
     sync: Sync Metadata

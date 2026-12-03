@@ -2,6 +2,12 @@ fr:
   federation_metadata:
     title: Métadonnées canoniques
     managed: Ces métadonnées sont éditées sur le portail canonique.
+    synced_from: Synchronisé depuis %{portal}
+    edit_there: modifier sur ce portail
+    pairing: 'Soumission EcoPortal %{id} ← soumission %{source_id} de %{portal}'
+    older_submission: 'Ancienne soumission. Seule la dernière soumission est synchronisée depuis %{portal}.'
+    go_to_latest: 'Aller à la soumission %{id}'
+    not_latest: Seule la dernière soumission peut être synchronisée. Ouvrez la dernière soumission pour la synchroniser.
     source: 'Source :'
     last_synced: 'Dernière synchronisation réussie : %{time}'
     sync: Synchroniser les métadonnées

@@ -1,5 +1,9 @@
-- status = federation_metadata_status(submission: local_assigns.fetch(:submission, @submission))
+- submission = local_assigns.fetch(:submission, @submission)
+- status = federation_metadata_status(submission: submission)
 - if status['unknown'] || status['managed_fields'].any?
+  - submission_id = submission&.submissionId || params[:id]
+  - latest = federation_latest_submission?(status, submission_id)
+  - portal = status.dig('source', 'portal')
   %section.alert.alert-info{aria: {label: t('federation_metadata.title')}}
     %h2.h5= t('federation_metadata.title')
     %p= t('federation_metadata.managed')
@@ -7,13 +11,22 @@
       %p
         = t('federation_metadata.source')
         = link
+    - if latest && (source_id = federation_synced_from_id(status))
+      %p= t('federation_metadata.pairing', id: submission_id, portal: portal, source_id: source_id)
+    - unless latest
+      %p
+        = t('federation_metadata.older_submission', portal: portal)
+        = link_to t('federation_metadata.go_to_latest', id: status['latest_submission_id']), edit_ontology_submission_path(@ontology.acronym, status['latest_submission_id'])
     - if status['last_synced_at'].present?
       %p= t('federation_metadata.last_synced', time: status['last_synced_at'])
     - else
       %p= t('federation_metadata.never_synced')
-    - if status['error_code'].present?
+    - if status['error_code'].present? && latest
       %p{role: 'status'}
         - key = federation_metadata_error_key(status['error_code'])
         = t("federation_metadata.#{key}", id: status.dig('source', 'submission_id'))
-    - if local_assigns.fetch(:show_action, true) && @ontology.admin?(session[:user])
+    - if latest && local_assigns.fetch(:show_action, true) && @ontology.admin?(session[:user])
       = button_tag t('federation_metadata.sync'), type: :submit, form: 'federation_metadata_sync_form', class: 'btn btn-primary', disabled: status['unknown'] || status['error_code'] == 'sync_in_progress', data: {disable_with: t('federation_metadata.syncing'), confirm: (federation_sync_question(status) if status['correspondence_confirmed'])}
+      - if local_assigns[:standalone]
+        = form_tag ontology_submission_metadata_sync_path(@ontology.acronym, submission_id), method: :post, id: 'federation_metadata_sync_form', data: {turbo: false} do
+          -# Outside the edit page the button needs its own form; the edit page renders one after its main form.
