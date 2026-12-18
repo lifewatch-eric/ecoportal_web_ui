@@ -11,6 +11,10 @@
 .edit-ontology-container a{
   color: var(--primary-color) !important;
 }
+// Link buttons (e.g. the #850 Sync Metadata button) keep their white label.
+.edit-ontology-container a.btn-primary{
+  color: #fff !important;
+}
 
 .edit-ontology-title {
   font-size: 18px;
