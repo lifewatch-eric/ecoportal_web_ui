@@ -1,8 +1,8 @@
 class SubmissionsController < ApplicationController
   include SubmissionsHelper, SubmissionUpdater, OntologyUpdater, FederationMetadataHelper
   layout :determine_layout
-  before_action :authorize_and_redirect, :only => [:edit, :update, :create, :new, :metadata_sync]
-  before_action :authorize_read_only, :only => [:new, :create, :edit, :update, :metadata_sync]
+  before_action :authorize_and_redirect, :only => [:edit, :update, :create, :new, :metadata_sync, :metadata_sync_review]
+  before_action :authorize_read_only, :only => [:new, :create, :edit, :update, :metadata_sync, :metadata_sync_review]
   before_action :submission_metadata, only: [:create, :edit, :new, :update, :index]
   
 
@@ -90,20 +90,8 @@ class SubmissionsController < ApplicationController
     return head :not_found unless $FEDERATION_METADATA_SYNC
     begin
       url = federation_metadata_url(@ontology.acronym, params[:id])
-      body = {}
-      if params[:review_token].present?
-        body[:review_token] = params[:review_token]
-      else
-        status = federation_metadata_status
-        url += '/preview' if status['correspondence_confirmed'] == false && status['source'].present?
-      end
-      raw = LinkedData::Client::HTTP.post(url, body, raw: true)
-      result = JSON.parse(raw)
-      if result['state'] == 'review' && result['error_code'].nil?
-        raise ArgumentError unless result['review_token'].present? && result['local'].is_a?(Hash) && result['source'].is_a?(Hash)
-        @federation_review = result
-        return render 'submissions/metadata_sync_review', layout: 'ontology'
-      end
+      body = params[:review_token].present? ? {review_token: params[:review_token]} : {}
+      result = JSON.parse(LinkedData::Client::HTTP.post(url, body, raw: true))
       key = result['state'] == 'synced' && federation_error_code(result).nil? ? :notice : :alert
       message = key == :notice ? 'success' : federation_metadata_error_key(federation_error_code(result))
       flash[key] = t("federation_metadata.#{message}", id: params[:id])
@@ -113,6 +101,34 @@ class SubmissionsController < ApplicationController
       flash[:alert] = t("federation_metadata.#{federation_metadata_error_key(code)}", id: params[:id])
     end
     redirect_to edit_ontology_submission_path(@ontology.acronym, params[:id], invalidate_cache: true)
+  end
+
+  # Sync confirmation popup (#850): loaded into the portal modal; it never syncs, the form inside posts to metadata_sync.
+  def metadata_sync_review
+    @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontology_id]).first
+    return head :forbidden unless @ontology&.admin?(session[:user])
+    return head :not_found unless $FEDERATION_METADATA_SYNC
+    begin
+      @federation_status = federation_metadata_status
+      if @federation_status['correspondence_confirmed'] == false && @federation_status['source'].present?
+        url = "#{federation_metadata_url(@ontology.acronym, params[:id])}/preview"
+        result = JSON.parse(LinkedData::Client::HTTP.post(url, {}, raw: true))
+        if result['state'] == 'review' && result['error_code'].nil?
+          raise ArgumentError unless result['review_token'].present? && result['local'].is_a?(Hash) && result['source'].is_a?(Hash)
+          @federation_review = result
+        else
+          @federation_error = federation_metadata_error_key(federation_error_code(result))
+        end
+      elsif @federation_status['unknown']
+        @federation_error = 'status_unavailable'
+      elsif @federation_status['source'].blank?
+        @federation_error = federation_metadata_error_key(@federation_status['error_code'])
+      end
+    rescue StandardError => error
+      failure = JSON.parse(error.message) rescue nil
+      @federation_error = federation_metadata_error_key(federation_error_code(failure))
+    end
+    render 'submissions/metadata_sync_review', layout: false
   end
 
   # When editing a submission (called when submit "Edit submission information" form)

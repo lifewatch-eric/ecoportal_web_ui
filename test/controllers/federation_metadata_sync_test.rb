@@ -56,10 +56,10 @@ class FederationMetadataSyncControllerTest < Minitest::Test
     end
   end
 
-  def render_edit_box(status_body)
+  def render_edit_box(status_body, user: nil)
     view = ApplicationController.new.tap { |c| c.request = ActionDispatch::TestRequest.create }.view_context
     view.instance_variable_set(:@ontology, @ontology)
-    view.define_singleton_method(:session) { {user: nil} }
+    view.define_singleton_method(:session) { {user: user} }
     LinkedData::Client::HTTP.stub(:get, status_body) do
       view.render(partial: 'submissions/federation_metadata', locals: {submission: OpenStruct.new(id: 'http://local.example.org/submissions/3', submissionId: 3)})
     end
@@ -76,8 +76,35 @@ class FederationMetadataSyncControllerTest < Minitest::Test
     refute_includes readable, I18n.t('federation_metadata.status_unavailable')
   end
 
+  def test_admin_sync_button_opens_the_portal_modal
+    html = render_edit_box(JSON.generate(state: 'ready', managed_fields: ['description'], latest_submission_id: 3), user: @owner)
+    assert_includes html, '/ontologies/FED/submissions/3/metadata_sync/review'
+    assert_includes html, 'show-modal'
+    refute_includes html, 'data-confirm'
+    locked = render_edit_box(JSON.generate(state: 'ready', managed_fields: ['description'], latest_submission_id: 3, error_code: 'sync_in_progress'), user: @owner)
+    refute_includes locked, 'metadata_sync/review'
+    assert_match(/<button[^>]*disabled/, locked)
+  end
+
   def run_action
     LinkedData::Client::Models::Ontology.stub(:find_by_acronym, [@ontology]) { @controller.metadata_sync }
+  end
+
+  def run_review
+    LinkedData::Client::Models::Ontology.stub(:find_by_acronym, [@ontology]) { @controller.metadata_sync_review }
+  end
+
+  def test_review_popup_is_guarded_and_never_syncs
+    @controller.test_status = {'correspondence_confirmed' => true, 'source' => {'portal' => 'Canonical'}}
+    LinkedData::Client::HTTP.stub(:post, ->(*) { flunk 'Confirmed review posted to the API' }) { run_review }
+    assert_equal [['submissions/metadata_sync_review'], {layout: false}], @controller.rendered
+    @controller.test_session = {user: Object.new}
+    LinkedData::Client::HTTP.stub(:post, ->(*) { flunk 'Unauthorized review reached API' }) { run_review }
+    assert_equal :forbidden, @controller.head_status
+    @controller.test_session = {user: @owner}
+    $FEDERATION_METADATA_SYNC = false
+    LinkedData::Client::HTTP.stub(:post, ->(*) { flunk 'Review posted while the UI sync is off' }) { run_review }
+    assert_equal :not_found, @controller.head_status
   end
 
   def test_non_owner_cannot_call_sync
@@ -109,10 +136,46 @@ class FederationMetadataSyncControllerTest < Minitest::Test
       assert_match(%r{/metadata_sync/preview\z}, url)
       assert_equal({}, body)
       '{"state":"review","error_code":null,"review_token":"review-fixture","local":{"submission_id":3},"source":{"submission_id":3}}'
-    }) { run_action }
+    }) { run_review }
     assert @controller.rendered
+    assert_equal 'review-fixture', @controller.instance_variable_get(:@federation_review)['review_token']
     assert_nil @controller.redirected_to
     assert_nil @controller.flash[:notice]
+  end
+
+  def test_first_sync_without_review_token_does_not_preview
+    @controller.test_status = {'correspondence_confirmed' => false, 'source' => {'portal' => 'Canonical'}}
+    LinkedData::Client::HTTP.stub(:post, ->(url, body, **_) {
+      refute_match(%r{/preview\z}, url)
+      '{"state":"warning","error_code":"submission_correspondence_required"}'
+    }) { run_action }
+    assert_equal I18n.t('federation_metadata.correspondence_required', id: 3), @controller.flash[:alert]
+  end
+
+  def test_review_popup_route_and_confirmed_popup_posts_without_token
+    assert_equal({controller: 'submissions', action: 'metadata_sync_review', ontology_id: 'FED', id: '3'},
+      Rails.application.routes.recognize_path('/ontologies/FED/submissions/3/metadata_sync/review'))
+    @controller.instance_variable_set(:@ontology, @ontology)
+    @controller.instance_variable_set(:@federation_status, {'correspondence_confirmed' => true,
+      'source' => {'portal' => 'Canonical', 'submission_id' => 7, 'ui_url' => 'https://canonical.example.org/ontologies/A'}})
+    html = @controller.view_context.render(template: 'submissions/metadata_sync_review')
+    assert_includes html, 'application_modal_content'
+    assert_includes html, I18n.t('federation_metadata.review_question', acronym: 'FED', id: 7, portal: 'Canonical')
+    assert_includes html, 'action="/ontologies/FED/submissions/3/metadata_sync"'
+    assert_includes html, 'https://canonical.example.org/ontologies/A'
+    refute_includes html, 'review_token'
+  end
+
+  def test_review_popup_shows_safe_errors_inside_the_modal
+    @controller.test_status = {'correspondence_confirmed' => false, 'source' => {'portal' => 'Canonical'}}
+    LinkedData::Client::HTTP.stub(:post, ->(*) { raise StandardError, '{"error_code":"source_unavailable","details":"private"}' }) { run_review }
+    assert_equal 'source_unavailable', @controller.instance_variable_get(:@federation_error)
+    @controller.instance_variable_set(:@ontology, @ontology)
+    html = @controller.view_context.render(template: 'submissions/metadata_sync_review')
+    assert_includes html, 'application_modal_content'
+    assert_includes html, I18n.t('federation_metadata.source_unavailable')
+    refute_includes html, 'private'
+    refute_includes html, '<form'
   end
 
   def test_confirmation_forwards_only_review_token
@@ -144,6 +207,8 @@ class FederationMetadataSyncControllerTest < Minitest::Test
         'version' => '<script>unsafe</script>', 'submission_url' => 'https://canonical.example.org/ontologies/A/submissions/3'}
     })
     html = @controller.view_context.render(template: 'submissions/metadata_sync_review')
+    assert_includes html, 'application_modal_content'
+    assert_includes html, 'turbo-modal#hide'
     assert_includes html, 'Confirm and synchronize'
     assert_includes html, 'You are about to re-sync the metadata of FED submission 3 with Canonical. Proceed?'
     assert_includes html, 'name="review_token"'

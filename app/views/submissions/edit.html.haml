@@ -51,8 +51,6 @@
               = form_cancel_button
           .save-button
             = form_save_button
-      = form_tag ontology_submission_metadata_sync_path(@ontology.acronym, params[:id]), method: :post, id: 'federation_metadata_sync_form', data: {turbo: false} do
-        -# The sidebar button targets this separate form.
 
 
   :javascript

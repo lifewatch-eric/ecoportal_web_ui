@@ -209,6 +209,7 @@ Rails.application.routes.draw do
   match '/ontologies/:acronym' => 'ontologies#update', via: [:get, :post]
   match '/ontologies/:acronym/submissions/:id' => 'submissions#update', via: [:get, :post]
   post '/ontologies/:ontology_id/submissions/:id/metadata_sync', to: 'submissions#metadata_sync', as: :ontology_submission_metadata_sync
+  get '/ontologies/:ontology_id/submissions/:id/metadata_sync/review', to: 'submissions#metadata_sync_review', as: :ontology_submission_metadata_sync_review
   get '/ontologies/:ontology_id/submissions/new' => 'submissions#new', :ontology_id => /.+/
   match '/ontologies/:ontology_id/submissions' => 'submissions#create', :ontology_id => /.+/, via: [:post]
   match '/ontologies/:ontology_id/submissions' => 'submissions#index', :ontology_id => /.+/, via: [:get]

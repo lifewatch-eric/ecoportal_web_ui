@@ -29,8 +29,9 @@
         %p{role: 'status'}
           - key = federation_metadata_error_key(status['error_code'])
           = t("federation_metadata.#{key}", id: status.dig('source', 'submission_id'))
-    - if latest && local_assigns.fetch(:show_action, true) && @ontology.admin?(session[:user])
-      = button_tag t('federation_metadata.sync'), type: :submit, form: 'federation_metadata_sync_form', class: 'btn btn-primary', disabled: status['unknown'] || status['error_code'] == 'sync_in_progress', data: {disable_with: t('federation_metadata.syncing'), confirm: (federation_sync_question(status) if status['correspondence_confirmed'])}
-      - if local_assigns[:standalone]
-        = form_tag ontology_submission_metadata_sync_path(@ontology.acronym, submission_id), method: :post, id: 'federation_metadata_sync_form', data: {turbo: false} do
-          -# Outside the edit page the button needs its own form; the edit page renders one after its main form.
+    - if latest && @ontology.admin?(session[:user])
+      - if status['unknown'] || status['error_code'] == 'sync_in_progress'
+        = button_tag t('federation_metadata.sync'), type: :button, class: 'btn btn-primary', disabled: true
+      - else
+        = link_to_modal(nil, ontology_submission_metadata_sync_review_path(@ontology.acronym, submission_id), {class: 'btn btn-primary', data: {show_modal_title_value: t('federation_metadata.review_title')}}) do
+          = t('federation_metadata.sync')

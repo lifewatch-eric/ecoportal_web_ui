@@ -1,12 +1,20 @@
-- review = @federation_review
-%section.container.py-4
-  %h1= t('federation_metadata.review_title')
-  %p= t('federation_metadata.review_question', acronym: review.dig('local', 'acronym'), id: review.dig('local', 'submission_id'), portal: review.dig('source', 'portal'))
-  - if (link = federation_review_source_link(review))
-    %p
-      = t('federation_metadata.review_source')
-      = link
-  = form_tag ontology_submission_metadata_sync_path(@ontology.acronym, params[:id]), method: :post, data: {turbo: false} do
-    = hidden_field_tag :review_token, review['review_token']
-    = button_tag t('federation_metadata.confirm_sync'), type: :submit, class: 'btn btn-primary', data: {disable_with: t('federation_metadata.syncing')}
-    = link_to t('federation_metadata.cancel_review'), edit_ontology_submission_path(@ontology.acronym, params[:id]), class: 'btn btn-secondary ml-2'
+= render_in_modal do
+  - if @federation_error
+    %p{role: 'alert'}= t("federation_metadata.#{@federation_error}", id: params[:id])
+  - else
+    - review = @federation_review
+    - if review
+      %p= t('federation_metadata.review_question', acronym: review.dig('local', 'acronym'), id: review.dig('local', 'submission_id'), portal: review.dig('source', 'portal'))
+      - link = federation_review_source_link(review)
+    - else
+      %p= federation_sync_question(@federation_status)
+      - link = federation_source_link(@federation_status)
+    - if link
+      %p
+        = t('federation_metadata.review_source')
+        = link
+    = form_tag ontology_submission_metadata_sync_path(@ontology.acronym, params[:id]), method: :post, data: {turbo: false} do
+      - if review
+        = hidden_field_tag :review_token, review['review_token']
+      = button_tag t('federation_metadata.confirm_sync'), type: :submit, class: 'btn btn-primary', data: {disable_with: t('federation_metadata.syncing')}
+      = button_tag t('federation_metadata.cancel_review'), type: :button, class: 'btn btn-secondary ml-2', data: {action: 'turbo-modal#hide'}
