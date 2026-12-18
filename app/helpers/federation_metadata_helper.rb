@@ -26,7 +26,8 @@ module FederationMetadataHelper
   def canonical_metadata_field?(field)
     return false unless @submission&.id.present?
     status = federation_metadata_status
-    status['unknown'] || status['managed_fields'].include?(field.to_s) ||
+    # An unreadable status locks nothing (#850): the API still refuses writes to managed fields.
+    status['managed_fields'].include?(field.to_s) ||
       (field.to_s == 'uri' && status['managed_fields'].include?('URI')) ||
       (field.to_s == 'subjects' && status['managed_fields'].include?('hasDomain'))
   end

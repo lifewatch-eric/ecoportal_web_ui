@@ -73,9 +73,10 @@ class FederationMetadataHelperTest < Minitest::Test
     end
   end
 
-  def test_status_failure_keeps_editor_locked_and_hides_raw_error
+  def test_status_failure_keeps_editor_open_and_hides_raw_error
     LinkedData::Client::HTTP.stub(:get, ->(*) { raise 'private response details' }) do
-      assert @view.canonical_metadata_field?('description')
+      refute @view.canonical_metadata_field?('description')
+      assert_match(/<button/, input('description'))
       refute_match(/private response/, JSON.generate(@view.federation_metadata_status))
     end
   end
@@ -122,10 +123,10 @@ class FederationMetadataHelperTest < Minitest::Test
     %i[en fr].each { |locale| assert I18n.exists?("federation_metadata.#{key}", locale) }
   end
 
-  def test_native_client_base_exception_keeps_fields_locked
+  def test_native_client_base_exception_keeps_fields_open
     # rubocop:disable Lint/RaiseException -- Reproduce native client HTTP 5xx behavior.
     LinkedData::Client::HTTP.stub(:get, ->(*) { raise Exception, 'private API failure' }) do
-      assert @view.canonical_metadata_field?('description')
+      refute @view.canonical_metadata_field?('description')
       refute_match(/private API failure/, JSON.generate(@view.federation_metadata_status))
     end
     # rubocop:enable Lint/RaiseException
