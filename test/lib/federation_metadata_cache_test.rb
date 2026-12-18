@@ -14,6 +14,7 @@ class FederationMetadataCacheTest < Minitest::Test
   end
 
   def setup
+    @previous_sync, $FEDERATION_METADATA_SYNC = $FEDERATION_METADATA_SYNC, true
     @previous_cache = LinkedData::Client.settings.cache
     LinkedData::Client.settings.cache = true
     store = ActiveSupport::Cache::MemoryStore.new
@@ -23,6 +24,7 @@ class FederationMetadataCacheTest < Minitest::Test
   end
 
   def teardown
+    $FEDERATION_METADATA_SYNC = @previous_sync
     LinkedData::Client.settings.cache = @previous_cache
   end
 
@@ -54,6 +56,17 @@ class FederationMetadataCacheTest < Minitest::Test
       assert_equal success.metadataSyncedAt, restored.metadataSyncedAt
       assert_requested stub, times: 4
     end
+  end
+
+  def test_metadata_keeps_the_client_cache_when_the_sync_is_off
+    $FEDERATION_METADATA_SYNC = false
+    path = '/ontologies/OFF/submissions/1' # A path no other test requests: WebMock counts across tests here.
+    stub = stub_request(:get, 'http://metadata.fixture.test' + path).to_return(
+      {body: JSON.generate(description: 'Cached metadata'), headers: {'Cache-Control' => 'public, max-age=3600', 'Last-Modified' => 'Tue, 17 Nov 2026 10:00:00 GMT'}},
+      {body: JSON.generate(description: 'Changed metadata')})
+    assert_equal 'Cached metadata', get(path).description
+    assert_equal 'Cached metadata', get(path).description
+    assert_requested stub, times: 1
   end
 
   def test_class_responses_keep_the_existing_client_cache

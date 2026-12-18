@@ -11,7 +11,8 @@ module FederationMetadataCache
 
   def call(env)
     # Discard entries populated before metadata reads became non-cacheable.
-    if %i[get head].include?(env[:method]) && METADATA_PATH.match?(env[:url].path)
+    # Only while the metadata sync is on (#850); otherwise metadata keeps the normal client cache.
+    if $FEDERATION_METADATA_SYNC && %i[get head].include?(env[:method]) && METADATA_PATH.match?(env[:url].path)
       env[:request_headers][:invalidate_cache] = true
     end
     super
