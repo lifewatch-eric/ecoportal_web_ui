@@ -87,6 +87,7 @@ class SubmissionsController < ApplicationController
   def metadata_sync
     @ontology = LinkedData::Client::Models::Ontology.find_by_acronym(params[:ontology_id]).first
     return head :forbidden unless @ontology&.admin?(session[:user])
+    return head :not_found unless $FEDERATION_METADATA_SYNC
     begin
       url = federation_metadata_url(@ontology.acronym, params[:id])
       body = {}

@@ -23,6 +23,7 @@ class FederationMetadataHelperTest < Minitest::Test
   end
 
   def setup
+    @previous_sync, $FEDERATION_METADATA_SYNC = $FEDERATION_METADATA_SYNC, true
     @view = View.with_empty_template_cache.new(ActionView::LookupContext.new([]), {}, nil)
     @view.instance_variable_set(:@ontology, OpenStruct.new(acronym: 'FED'))
     @view.instance_variable_set(:@submission, OpenStruct.new(id: 'http://local.example.org/submissions/3', submissionId: 3))
@@ -33,6 +34,7 @@ class FederationMetadataHelperTest < Minitest::Test
   end
 
   def teardown
+    $FEDERATION_METADATA_SYNC = @previous_sync
     LinkedData::Client.settings.rest_url = @previous_rest_url
     Object.send(:remove_const, :TurboFrameComponent) unless @previous_turbo_frame
   end
@@ -51,6 +53,15 @@ class FederationMetadataHelperTest < Minitest::Test
       assert_match(/fieldset disabled=/, html)
       refute_match(/<button/, html)
       assert @view.canonical_metadata_field?('subjects')
+    end
+  end
+
+  def test_sync_off_reads_no_status_and_locks_nothing
+    $FEDERATION_METADATA_SYNC = false
+    LinkedData::Client::HTTP.stub(:get, ->(*) { flunk 'Status read while the sync is off' }) do
+      refute @view.canonical_metadata_field?('description')
+      assert_empty @view.federation_metadata_status['managed_fields']
+      assert_match(/<button/, input('description'))
     end
   end
 

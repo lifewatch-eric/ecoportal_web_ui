@@ -21,6 +21,7 @@ class FederationMetadataSyncControllerTest < Minitest::Test
   end
 
   def setup
+    @previous_sync, $FEDERATION_METADATA_SYNC = $FEDERATION_METADATA_SYNC, true
     @owner = Object.new
     owner = @owner
     @ontology = OpenStruct.new(acronym: 'FED')
@@ -30,6 +31,16 @@ class FederationMetadataSyncControllerTest < Minitest::Test
     @controller.test_params = {ontology_id: 'FED', id: 3, remote_url: 'https://untrusted.example.org'}
     @controller.test_session = {user: @owner}
     @controller.test_status = {'correspondence_confirmed' => true}
+  end
+
+  def teardown
+    $FEDERATION_METADATA_SYNC = @previous_sync
+  end
+
+  def test_sync_off_does_not_reach_the_api
+    $FEDERATION_METADATA_SYNC = false
+    LinkedData::Client::HTTP.stub(:post, ->(*) { flunk 'Sync posted while the UI sync is off' }) { run_action }
+    assert_equal :not_found, @controller.head_status
   end
 
   def run_action

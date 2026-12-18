@@ -9,7 +9,7 @@ module FederationMetadataHelper
 
   def federation_metadata_status(submission: @submission)
     id = submission&.submissionId || params[:submission_id] || params[:id]
-    return {'managed_fields' => []} if id.to_s.empty? || @ontology.nil?
+    return {'managed_fields' => []} if !$FEDERATION_METADATA_SYNC || id.to_s.empty? || @ontology.nil?
     @federation_metadata_status ||= {}
     @federation_metadata_status[[@ontology.acronym, id]] ||= begin
       response = LinkedData::Client::HTTP.get(federation_metadata_url(@ontology.acronym, id),
