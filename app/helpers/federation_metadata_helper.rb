@@ -72,10 +72,17 @@ module FederationMetadataHelper
       id: status.dig('source', 'submission_id'), portal: status.dig('source', 'portal'))
   end
 
+  # Sync results carry error_code at the top; the API's error helper wraps it as errors[0] (#850).
+  def federation_error_code(body)
+    return unless body.is_a?(Hash)
+    body['error_code'] || Array(body['errors']).find { |error| error.is_a?(Hash) }&.dig('error_code')
+  end
+
   def federation_metadata_error_key(code)
     {'submission_correspondence_required' => 'correspondence_required', 'source_submission_missing' => 'missing_submission',
       'missing_source_credential' => 'configuration_unavailable', 'source_not_canonical' => 'source_not_canonical',
       'sync_in_progress' => 'in_progress', 'review_expired' => 'review_expired', 'source_unavailable' => 'source_unavailable',
-      'invalid_source_metadata' => 'invalid_source_metadata', 'not_latest_submission' => 'not_latest'}.fetch(code, 'failed')
+      'invalid_source_metadata' => 'invalid_source_metadata', 'not_latest_submission' => 'not_latest',
+      'sync_disabled' => 'sync_disabled'}.fetch(code, 'failed')
   end
 end

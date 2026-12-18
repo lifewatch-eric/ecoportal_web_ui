@@ -104,12 +104,12 @@ class SubmissionsController < ApplicationController
         @federation_review = result
         return render 'submissions/metadata_sync_review', layout: 'ontology'
       end
-      key = result['state'] == 'synced' && result['error_code'].nil? ? :notice : :alert
-      message = key == :notice ? 'success' : federation_metadata_error_key(result['error_code'])
+      key = result['state'] == 'synced' && federation_error_code(result).nil? ? :notice : :alert
+      message = key == :notice ? 'success' : federation_metadata_error_key(federation_error_code(result))
       flash[key] = t("federation_metadata.#{message}", id: params[:id])
     rescue StandardError => error
       failure = JSON.parse(error.message) rescue nil
-      code = failure['error_code'] if failure.is_a?(Hash)
+      code = federation_error_code(failure)
       flash[:alert] = t("federation_metadata.#{federation_metadata_error_key(code)}", id: params[:id])
     end
     redirect_to edit_ontology_submission_path(@ontology.acronym, params[:id], invalidate_cache: true)

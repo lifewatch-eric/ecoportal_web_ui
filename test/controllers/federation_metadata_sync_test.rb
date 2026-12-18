@@ -43,6 +43,19 @@ class FederationMetadataSyncControllerTest < Minitest::Test
     assert_equal :not_found, @controller.head_status
   end
 
+  def test_api_sync_off_shows_its_own_message
+    expected = I18n.t('federation_metadata.sync_disabled')
+    # The API's error helper sends {errors: [...], status:}; sync results put error_code at the top.
+    ['{"errors":[{"error_code":"sync_disabled"}],"status":409}', '{"error_code":"sync_disabled"}'].each do |body|
+      LinkedData::Client::HTTP.stub(:post, body) { run_action }
+      assert_equal expected, @controller.flash[:alert]
+      @controller.flash.clear
+      LinkedData::Client::HTTP.stub(:post, ->(*) { raise StandardError, body }) { run_action }
+      assert_equal expected, @controller.flash[:alert]
+      @controller.flash.clear
+    end
+  end
+
   def run_action
     LinkedData::Client::Models::Ontology.stub(:find_by_acronym, [@ontology]) { @controller.metadata_sync }
   end
