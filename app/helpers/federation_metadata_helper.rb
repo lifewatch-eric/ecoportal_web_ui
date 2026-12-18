@@ -72,6 +72,21 @@ module FederationMetadataHelper
       id: status.dig('source', 'submission_id'), portal: status.dig('source', 'portal'))
   end
 
+  # Summary page (#850): one line for admins when the latest submission was never synced or its last sync failed.
+  def federation_metadata_summary_alert(submission: @submission_latest)
+    return unless submission && @ontology.admin?(session[:user])
+    status = federation_metadata_status(submission: submission)
+    return if status['unknown'] || status['managed_fields'].empty?
+    failed = status['error_code'].present? && status['error_code'] != 'sync_in_progress'
+    return unless failed || status['last_synced_at'].blank?
+    type = failed ? 'warning' : 'info'
+    message = failed ? t("federation_metadata.#{federation_metadata_error_key(status['error_code'])}", id: submission.submissionId) :
+      t('federation_metadata.summary_never_synced', portal: status.dig('source', 'portal'))
+    render Display::AlertComponent.new(message: message, type: type, button: Buttons::RegularButtonComponent.new(
+      id: 'federation-metadata-sync', value: t('federation_metadata.summary_open'), variant: 'primary', color: type, size: 'slim',
+      href: edit_ontology_submission_path(@ontology.acronym, submission.submissionId)))
+  end
+
   # Sync results carry error_code at the top; the API's error helper wraps it as errors[0] (#850).
   def federation_error_code(body)
     return unless body.is_a?(Hash)

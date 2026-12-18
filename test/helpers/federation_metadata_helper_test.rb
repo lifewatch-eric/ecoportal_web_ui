@@ -94,6 +94,36 @@ class FederationMetadataHelperTest < Minitest::Test
     %i[en fr].each { |locale| assert I18n.exists?("federation_metadata.#{key}", locale) }
   end
 
+  def summary_alert(body, admin: true)
+    @view.instance_variable_get(:@ontology).define_singleton_method(:admin?) { |_user| admin }
+    @view.define_singleton_method(:session) { {user: 'fixture-user'} }
+    @view.define_singleton_method(:render) { |component| component }
+    @view.define_singleton_method(:edit_ontology_submission_path) { |acronym, id| "/ontologies/#{acronym}/submissions/#{id}/edit" }
+    @view.instance_variable_set(:@federation_metadata_status, nil)
+    submission = OpenStruct.new(submissionId: 3)
+    LinkedData::Client::HTTP.stub(:get, body) { @view.federation_metadata_summary_alert(submission: submission) }
+  end
+
+  def test_summary_alert_shows_admins_a_never_synced_or_failed_submission
+    never = summary_alert(JSON.generate(state: 'ready', managed_fields: ['description'], source: {portal: 'Canonical'}))
+    assert_instance_of Display::AlertComponent, never
+    assert_equal 'info', never.instance_variable_get(:@type)
+    first = summary_alert(JSON.generate(state: 'warning', managed_fields: ['description'], error_code: 'submission_correspondence_required'))
+    assert_equal 'warning', first.instance_variable_get(:@type)
+    failed = summary_alert(JSON.generate(state: 'warning', managed_fields: ['description'], last_synced_at: '2026-12-01', error_code: 'sync_failed'))
+    assert_equal 'warning', failed.instance_variable_get(:@type)
+  end
+
+  def test_summary_alert_is_silent_for_visitors_synced_unknown_and_unmanaged
+    assert_nil summary_alert(->(*) { flunk 'Status read for a visitor' }, admin: false)
+    assert_nil summary_alert(JSON.generate(state: 'synced', managed_fields: ['description'], last_synced_at: '2026-12-01'))
+    assert_nil summary_alert(JSON.generate(state: 'warning', managed_fields: ['description'], last_synced_at: '2026-12-01', error_code: 'sync_in_progress'))
+    assert_nil summary_alert(->(*) { raise 'unreadable' })
+    assert_nil summary_alert(JSON.generate(state: 'disabled', managed_fields: []))
+    $FEDERATION_METADATA_SYNC = false
+    assert_nil summary_alert(->(*) { flunk 'Status read while the sync is off' })
+  end
+
   def test_local_source_and_new_submission_do_not_lock_fields
     LinkedData::Client::HTTP.stub(:get, status([])) do
       refute @view.canonical_metadata_field?('description')
