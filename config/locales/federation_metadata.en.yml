@@ -30,3 +30,4 @@ en:
     sync_disabled: Metadata synchronization is turned off on this portal. Ask an administrator to turn it on.
     summary_never_synced: The metadata has not been synchronized from %{portal} yet.
     summary_open: Open Sync Metadata
+    status_unavailable: The synchronization status could not be read. The fields stay editable; try again later.

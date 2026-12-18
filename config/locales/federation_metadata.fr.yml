@@ -30,3 +30,4 @@ fr:
     sync_disabled: La synchronisation des métadonnées est désactivée sur ce portail. Demandez à un administrateur de l’activer.
     summary_never_synced: Les métadonnées n’ont pas encore été synchronisées depuis %{portal}.
     summary_open: Ouvrir la synchronisation
+    status_unavailable: L’état de la synchronisation n’a pas pu être lu. Les champs restent modifiables ; réessayez plus tard.

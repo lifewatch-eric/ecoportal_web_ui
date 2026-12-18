@@ -56,6 +56,26 @@ class FederationMetadataSyncControllerTest < Minitest::Test
     end
   end
 
+  def render_edit_box(status_body)
+    view = ApplicationController.new.tap { |c| c.request = ActionDispatch::TestRequest.create }.view_context
+    view.instance_variable_set(:@ontology, @ontology)
+    view.define_singleton_method(:session) { {user: nil} }
+    LinkedData::Client::HTTP.stub(:get, status_body) do
+      view.render(partial: 'submissions/federation_metadata', locals: {submission: OpenStruct.new(id: 'http://local.example.org/submissions/3', submissionId: 3)})
+    end
+  end
+
+  def test_edit_box_with_an_unreadable_status_shows_only_the_warning
+    html = render_edit_box(->(*) { raise 'private status failure' })
+    assert_includes html, I18n.t('federation_metadata.status_unavailable')
+    refute_includes html, I18n.t('federation_metadata.managed')
+    refute_includes html, I18n.t('federation_metadata.never_synced')
+    refute_includes html, 'private status failure'
+    readable = render_edit_box(JSON.generate(state: 'ready', managed_fields: ['description']))
+    assert_includes readable, I18n.t('federation_metadata.managed')
+    refute_includes readable, I18n.t('federation_metadata.status_unavailable')
+  end
+
   def run_action
     LinkedData::Client::Models::Ontology.stub(:find_by_acronym, [@ontology]) { @controller.metadata_sync }
   end
