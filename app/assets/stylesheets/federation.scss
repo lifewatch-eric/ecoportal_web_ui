@@ -26,6 +26,15 @@
     color: #495057 !important;
     cursor: not-allowed;
 }
+// A disabled fieldset does not stop these script-driven controls.
+.federation-locked .ts-control {
+    pointer-events: none;
+}
+.federation-locked a.btn,
+.federation-locked .delete,
+.federation-locked .add-another-object {
+    display: none !important;
+}
 
 .federation-portal-button{
     display: flex;
