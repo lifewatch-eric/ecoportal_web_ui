@@ -21,7 +21,7 @@ module SubmissionUpdater
 
     @submission = @ontology.explore.submissions({ include: 'all' }, submission_id)
 
-    new_values = new_submission_hash
+    new_values = new_submission_hash.except(*unchanged_dates(new_submission_hash))
     new_values.each do |key, values|
       @submission.send("#{key}=", values)
     rescue StandardError
@@ -64,6 +64,16 @@ module SubmissionUpdater
   def update_ontology_summary_only(is_remote = @submission.isRemote)
     if is_remote && @ontology.summaryOnly != is_remote.eql?('3')
       @ontology.update(values: {summaryOnly: is_remote.eql?('3')}, cache_refresh_all: false)
+    end
+  end
+
+  # The form sends dates as a day only: sending an untouched one back would cut off the stored time.
+  def unchanged_dates(values)
+    submission_metadata.filter_map do |hash|
+      attribute = hash['attribute']
+      next if !hash['enforce'].include?('date_time') || hash['enforce'].include?('list') || values[attribute].blank?
+
+      attribute if values[attribute] == (Date.parse(@submission.send(attribute)).to_s rescue nil)
     end
   end
 
